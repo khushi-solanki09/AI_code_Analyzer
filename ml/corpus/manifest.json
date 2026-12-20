@@ -1,0 +1,191 @@
+[
+  {
+    "repo": "TheAlgorithms/Python",
+    "license": "MIT",
+    "commit": "9059f70e80e3be3c987b9e7c20d63f5053b0d440",
+    "language": "python",
+    "snippets": 400
+  },
+  {
+    "repo": "psf/requests",
+    "license": "Apache-2.0",
+    "commit": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "language": "python",
+    "snippets": 193
+  },
+  {
+    "repo": "pallets/flask",
+    "license": "BSD-3-Clause",
+    "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+    "language": "python",
+    "snippets": 331
+  },
+  {
+    "repo": "pallets/click",
+    "license": "BSD-3-Clause",
+    "commit": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+    "language": "python",
+    "snippets": 400
+  },
+  {
+    "repo": "encode/httpx",
+    "license": "BSD-3-Clause",
+    "commit": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+    "language": "python",
+    "snippets": 370
+  },
+  {
+    "repo": "benoitc/gunicorn",
+    "license": "MIT",
+    "commit": "5ced50eedef45f46fa77702f6a6c5e3272bb9278",
+    "language": "python",
+    "snippets": 400
+  },
+  {
+    "repo": "python-attrs/attrs",
+    "license": "MIT",
+    "commit": "89350d09c3756e115917cf5c472cdb1313a239fd",
+    "language": "python",
+    "snippets": 239
+  },
+  {
+    "repo": "Pylons/pyramid",
+    "license": "BSD-like",
+    "commit": "681cdfb439d23c9bb7b452ce20f625e1602c91af",
+    "language": "python",
+    "snippets": 400
+  },
+  {
+    "repo": "adeyosemanputra/pygoat",
+    "license": "GPL-3.0, local training only",
+    "commit": "2aa4cc14f251e4a780e94e200aed6b36a5b15c21",
+    "language": "python",
+    "snippets": 295
+  },
+  {
+    "repo": "anxolerd/dvpwa",
+    "license": "MIT",
+    "commit": "4a8f4a43fafcc1b304f1b97d0f0a8dea755a7756",
+    "language": "python",
+    "snippets": 41
+  },
+  {
+    "repo": "expressjs/express",
+    "license": "MIT",
+    "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "language": "javascript",
+    "snippets": 30
+  },
+  {
+    "repo": "lodash/lodash",
+    "license": "MIT",
+    "commit": "2b5e6f7399a7b48005140b5d5c6bc6c0e62919a8",
+    "language": "javascript",
+    "snippets": 40
+  },
+  {
+    "repo": "axios/axios",
+    "license": "MIT",
+    "commit": "ff6f62894640782779f6aeefdc752f02acbed3b4",
+    "language": "javascript",
+    "snippets": 169
+  },
+  {
+    "repo": "trekhleb/javascript-algorithms",
+    "license": "MIT",
+    "commit": "85293e3e2b88f4d2ce330d956b139cf628aa1e82",
+    "language": "javascript",
+    "snippets": 336
+  },
+  {
+    "repo": "OWASP/NodeGoat",
+    "license": "Apache-2.0",
+    "commit": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+    "language": "javascript",
+    "snippets": 7
+  },
+  {
+    "repo": "juice-shop/juice-shop",
+    "license": "MIT",
+    "commit": "2ce4a9b3f6eabb27affe2cdb80cee71958142ac2",
+    "language": "javascript",
+    "snippets": 13
+  },
+  {
+    "repo": "moment/moment",
+    "license": "MIT",
+    "commit": "c2a703a4d84aa57ee2722ff8fb4a8016279fb3c4",
+    "language": "javascript",
+    "snippets": 400
+  },
+  {
+    "repo": "TheAlgorithms/Java",
+    "license": "MIT",
+    "commit": "c7d5c35745ecc90a37bd6f1513f04550fa6dc1f5",
+    "language": "java",
+    "snippets": 400
+  },
+  {
+    "repo": "google/gson",
+    "license": "Apache-2.0",
+    "commit": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+    "language": "java",
+    "snippets": 400
+  },
+  {
+    "repo": "apache/commons-lang",
+    "license": "Apache-2.0",
+    "commit": "fca32ddabad07ad3ad9d17e9de18033c0bc68950",
+    "language": "java",
+    "snippets": 400
+  },
+  {
+    "repo": "square/okhttp",
+    "license": "Apache-2.0",
+    "commit": "bd178c3dd74b97dafe28c276295403fa475e0e78",
+    "language": "java",
+    "snippets": 108
+  },
+  {
+    "repo": "OWASP-Benchmark/BenchmarkJava",
+    "license": "GPL-2.0, local training only",
+    "commit": "86d670ff5ef683a73ba81926c7ba69412e77d364",
+    "language": "java",
+    "snippets": 1500
+  },
+  {
+    "repo": "WebGoat/WebGoat",
+    "license": "GPL-2.0, local training only",
+    "commit": "06a8609b3bc8c2a1fb302e9534fc5de5f14288e9",
+    "language": "java",
+    "snippets": 1360
+  },
+  {
+    "repo": "TheAlgorithms/C-Plus-Plus",
+    "license": "MIT",
+    "commit": "b58abebbdbbdcd632280bd56fca862b0721a0788",
+    "language": "cpp",
+    "snippets": 400
+  },
+  {
+    "repo": "fmtlib/fmt",
+    "license": "MIT",
+    "commit": "7b87ab95db168d1e263ecafa17633e6d192a6823",
+    "language": "cpp",
+    "snippets": 400
+  },
+  {
+    "repo": "gabime/spdlog",
+    "license": "MIT",
+    "commit": "c8143c8df9ba3c3034be0e8f7b0a48409d1914d1",
+    "language": "cpp",
+    "snippets": 400
+  },
+  {
+    "repo": "catchorg/Catch2",
+    "license": "BSL-1.0",
+    "commit": "a249cd6dbc9ac876d73096263aa814b4cc2ab454",
+    "language": "cpp",
+    "snippets": 400
+  }
+]
