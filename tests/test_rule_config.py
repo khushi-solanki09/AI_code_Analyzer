@@ -20,7 +20,7 @@ def write(tmp_path, data):
 
 def test_shipped_rules_load():
     rules = load_rules()
-    assert len(rules) == 79 and len({r.id for r in rules}) == 79
+    assert len(rules) == 87 and len({r.id for r in rules}) == 87
 
 
 def test_every_rule_has_message_fix_and_an_implementation():

@@ -57,6 +57,8 @@ def rule_counts():
 
 def _finding(rule, line_no, original, engine, message=None):
     return {
+        "cwe": rule.cwe,
+        "owasp": rule.owasp,
         "rule_id": rule.id,
         "line": line_no,
         "code": original[line_no - 1].strip() if 1 <= line_no <= len(original) else "",
@@ -159,8 +161,10 @@ def detect_bugs(code, language="Python"):
             if impl.regex is None and not impl.text_check:
                 continue
             lines, engine = _run_text(impl, full, split, masked_lines), "regex"
-        for line in lines:
-            found.setdefault((line, rule.id), _finding(rule, line, original, engine))
+        for hit in lines:
+            line, note = hit if isinstance(hit, tuple) else (hit, None)
+            message = "%s (data from %s)" % (rule.message, note) if note else None
+            found.setdefault((line, rule.id), _finding(rule, line, original, engine, message))
 
     return [found[k] for k in sorted(found)]
 

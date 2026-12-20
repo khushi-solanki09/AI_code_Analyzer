@@ -105,6 +105,14 @@ SHOULD_FIRE = [
     ("duplicate dict key", "Python", "d = {'a': 1, 'a': 2}\n", 77, 1),
     ("java string ==", "Java", "class A { boolean f(String s) { return s == \"a\"; } }\n", 78, 1),
     ("leading wildcard like", "SQL", "SELECT a FROM t WHERE n LIKE '%abc';\n", 79, 1),
+    ("taint: sql", "Python", "import sqlite3\nname = input()\nsqlite3.connect('x').cursor().execute(f\"SELECT * FROM t WHERE n = '{name}'\")\n", 80, 3),
+    ("taint: command", "Python", "import os\nc = input()\nos.system('ls ' + c)\n", 81, 3),
+    ("taint: code", "Python", "x = input()\ny = x.strip()\neval(y)\n", 82, 3),
+    ("taint: path", "Python", "p = input()\nopen(p)\n", 83, 2),
+    ("taint: deserialize", "Python", "import pickle\nd = input()\npickle.loads(d)\n", 84, 3),
+    ("taint: ssrf", "Python", "import requests\nu = input()\nrequests.get(u)\n", 85, 3),
+    ("taint: redirect", "Python", "from flask import redirect, request\nredirect(request.args['next'])\n", 86, 2),
+    ("taint: template", "Python", "from flask import render_template_string, request\nrender_template_string(request.args['t'])\n", 87, 2),
 ]
 
 
@@ -152,6 +160,16 @@ SHOULD_NOT_FIRE = [
     ("distinct dict keys", "Python", "d = {'a': 1, 'b': 2}\n", 77),
     ("java equals", "Java", "class A { boolean f(String s) { return s.equals(\"a\"); } }\n", 78),
     ("trailing wildcard like", "SQL", "SELECT a FROM t WHERE n LIKE 'abc%';\n", 79),
+    ("taint: constant sql", "Python", "import sqlite3\nsqlite3.connect('x').cursor().execute('SELECT 1')\n", 80),
+    ("taint: parameterized sql", "Python", "import sqlite3\nn = input()\nsqlite3.connect('x').cursor().execute('SELECT * FROM t WHERE n = ?', (n,))\n", 80),
+    ("taint: list command", "Python", "import subprocess\nd = input()\nsubprocess.run(['ls', d])\n", 81),
+    ("taint: quoted command", "Python", "import os, shlex\nc = input()\nos.system('ls ' + shlex.quote(c))\n", 81),
+    ("taint: int sanitized", "Python", "n = int(input())\neval(str(n))\n", 82),
+    ("taint: basename path", "Python", "import os\np = os.path.basename(input())\nopen(p)\n", 83),
+    ("taint: json is fine", "Python", "import json\nd = input()\njson.loads(d)\n", 84),
+    ("taint: fixed host url", "Python", "import requests\nq = input()\nrequests.get('https://api.example.com/v1/' + q)\n", 85),
+    ("taint: relative redirect", "Python", "from flask import redirect\nn = input()\nredirect('/items/' + n)\n", 86),
+    ("taint: fixed template", "Python", "from flask import render_template_string\nrender_template_string('<p>hi</p>')\n", 87),
 ]
 
 

@@ -192,8 +192,8 @@ def test_sql_engine_is_sqlparse():
 
 def test_rule_counts_shape():
     counts = rule_counts()
-    assert counts["total"] == 79
-    assert counts["structural"]["python"] >= 55
+    assert counts["total"] == 87
+    assert counts["structural"]["python"] >= 63
     assert all(counts["structural"][l] >= 3 for l in ("python", "javascript", "java", "cpp", "sql"))
 
 

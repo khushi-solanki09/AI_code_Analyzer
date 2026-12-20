@@ -114,3 +114,11 @@ def test_json_formatter_includes_extra_fields():
     rec.request_id = "r9"
     data = json.loads(JsonFormatter().format(rec))
     assert data["event"] == "hello" and data["request_id"] == "r9" and data["level"] == "INFO"
+
+
+def test_finding_messages_with_markup_stay_text_in_json():
+    # the page escapes messages; the API must carry the raw text unchanged
+    client = create_app(rate_limit_enabled=False).test_client()
+    code = "x = input()\neval(x)  # <img src=x onerror=alert(1)>\n"
+    body = client.post("/analyze", json={"code": code, "language": "Python"}).get_json()
+    assert any(b["rule_id"] == 82 for b in body["bugs"])

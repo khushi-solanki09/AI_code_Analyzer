@@ -18,6 +18,7 @@ imported functions cost, so treat it as a first guess.
 import ast
 import re
 
+from ml import code_metrics
 from ml.preprocess import normalize_language, scan
 
 # A complexity term is (exponential, n_power, log_power)
@@ -433,6 +434,28 @@ _SPACE_NOTES = {
 }
 
 
+# Standard metrics (ml/code_metrics.py); None when the code cannot be measured
+NO_STANDARD_METRICS = {
+    "cyclomatic": None, "cognitive": None, "max_function_cyclomatic": None, "max_function_cognitive": None,
+    "maintainability_index": None, "maintainability_rank": None, "halstead_volume": None, "hotspots": [],
+}
+
+
+def _standard_metrics(code, lang, code_lines):
+    m = code_metrics.compute(code, lang, code_lines)
+    if m is None:
+        return dict(NO_STANDARD_METRICS)
+    return {
+        "cyclomatic": m["cyclomatic"], "cognitive": m["cognitive_total"],
+        "max_function_cyclomatic": m["max_function_cyclomatic"],
+        "max_function_cognitive": m["max_function_cognitive"],
+        "maintainability_index": m["maintainability_index"],
+        "maintainability_rank": m["maintainability_rank"],
+        "halstead_volume": m["halstead"]["volume"] if m["halstead"] else None,
+        "hotspots": m["functions"][:5],
+    }
+
+
 def _empty_result(lines, code_lines, comment_lines, time_text, space_text, **extra):
     base = {
         "total_lines": lines, "code_lines": code_lines, "comment_lines": comment_lines,
@@ -440,6 +463,7 @@ def _empty_result(lines, code_lines, comment_lines, time_text, space_text, **ext
         "max_nesting": 0, "complexity_score": 0, "quality_score": 0,
         "time_complexity": time_text, "space_complexity": space_text,
         "recursive_calls": 0, "data_structures_used": 0,
+        **NO_STANDARD_METRICS,
     }
     base.update(extra)
     return base
@@ -522,6 +546,7 @@ def analyze_complexity(code, language="Python"):
         "space_complexity": space_text,
         "recursive_calls": metrics["recursive_calls"],
         "data_structures_used": metrics["structures"],
+        **_standard_metrics(code, lang, code_lines),
     }
 
 

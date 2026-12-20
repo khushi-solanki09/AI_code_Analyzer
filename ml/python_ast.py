@@ -588,3 +588,13 @@ def too_many_parameters(ctx, limit):
 def long_function(ctx, limit):
     return [n.lineno for n in ast.walk(ctx.tree)
             if isinstance(n, _FUNC) and (n.end_lineno or n.lineno) - n.lineno + 1 > limit]
+
+
+# ── taint tracking (ml/taint.py) ─────────────────────────────────────
+
+@check("taint")
+def taint_flow(ctx, sink):
+    """Lines where untrusted data reaches a sink of this kind. Each hit is
+    (line, note) so the finding can say where the data came from."""
+    from ml import taint
+    return [(line, note) for (line, kind), note in sorted(taint.analyze(ctx).items()) if kind == sink]

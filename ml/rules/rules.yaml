@@ -16,6 +16,8 @@ rules:
   - id: 1
     severity: HIGH
     category: Security
+    cwe: CWE-95
+    owasp: A03:2021 Injection
     message: eval() is dangerous — can execute any code injected by user!
     fix: Remove eval(). Use ast.literal_eval() in Python or JSON.parse() in JavaScript.
     languages:
@@ -32,6 +34,8 @@ rules:
   - id: 2
     severity: HIGH
     category: Security
+    cwe: CWE-95
+    owasp: A03:2021 Injection
     message: exec() is a serious security risk — executes arbitrary code!
     fix: Remove exec(). Use proper function calls or logic instead.
     languages:
@@ -44,6 +48,8 @@ rules:
   - id: 3
     severity: HIGH
     category: Security
+    cwe: CWE-798
+    owasp: A07:2021 Identification and Authentication Failures
     message: Hardcoded password detected — never store passwords in code!
     fix: 'Use environment variables: import os; password = os.environ.get(''PASSWORD'')'
     languages:
@@ -90,6 +96,8 @@ rules:
   - id: 4
     severity: HIGH
     category: Security
+    cwe: CWE-798
+    owasp: A07:2021 Identification and Authentication Failures
     message: Hardcoded secret detected — store secrets in environment variables!
     fix: 'Use: import os; secret = os.environ.get(''SECRET_KEY'')'
     languages:
@@ -136,6 +144,8 @@ rules:
   - id: 5
     severity: HIGH
     category: Security
+    cwe: CWE-798
+    owasp: A07:2021 Identification and Authentication Failures
     message: Hardcoded API key or token in code — this is a security vulnerability!
     fix: 'Use: api_key = os.environ.get(''API_KEY'') and keep the value in a .env file'
     languages:
@@ -182,6 +192,8 @@ rules:
   - id: 6
     severity: HIGH
     category: Security
+    cwe: CWE-502
+    owasp: A08:2021 Software and Data Integrity Failures
     message: pickle.load() can execute malicious code from untrusted files!
     fix: Use json.load() for safe data loading instead of pickle.
     languages:
@@ -197,6 +209,8 @@ rules:
   - id: 7
     severity: HIGH
     category: Security
+    cwe: CWE-78
+    owasp: A03:2021 Injection
     message: subprocess with shell=True allows command injection attacks!
     fix: 'Use shell=False and pass the command as a list: subprocess.run([''ls'', ''-la''])'
     languages:
@@ -215,6 +229,8 @@ rules:
   - id: 8
     severity: HIGH
     category: Security
+    cwe: CWE-470
+    owasp: A03:2021 Injection
     message: Dynamic import with __import__() can be a security risk!
     fix: Use importlib.import_module() or regular static imports instead.
     languages:
@@ -314,6 +330,8 @@ rules:
   - id: 17
     severity: MEDIUM
     category: Security
+    cwe: CWE-20
+    owasp: A03:2021 Injection
     message: User input used directly — always validate before processing!
     fix: 'Validate input: val = input(''Enter: ''); if not val.isdigit(): raise ValueError'
     languages:
@@ -819,6 +837,8 @@ rules:
   - id: 55
     severity: HIGH
     category: Security
+    cwe: CWE-79
+    owasp: A03:2021 Injection
     message: Assigning to innerHTML can inject scripts (XSS)!
     fix: Use textContent for plain text, or sanitize the HTML first.
     languages:
@@ -830,6 +850,8 @@ rules:
   - id: 56
     severity: MEDIUM
     category: Security
+    cwe: CWE-79
+    owasp: A03:2021 Injection
     message: document.write() is unsafe and blocks page rendering
     fix: Build elements with the DOM API (createElement / appendChild).
     languages:
@@ -884,6 +906,7 @@ rules:
   - id: 61
     severity: HIGH
     category: Security
+    cwe: CWE-120
     message: Unsafe C string function — no bounds checking, classic buffer overflow!
     fix: Use fgets / strncpy / snprintf, or std::string.
     languages:
@@ -894,6 +917,8 @@ rules:
   - id: 62
     severity: HIGH
     category: Security
+    cwe: CWE-78
+    owasp: A03:2021 Injection
     message: Running shell commands from code allows command injection!
     fix: 'Avoid the shell: use subprocess with a list of arguments (Python) or a safe API.'
     languages:
@@ -954,6 +979,8 @@ rules:
   - id: 67
     severity: HIGH
     category: Security
+    cwe: CWE-89
+    owasp: A03:2021 Injection
     message: SQL query built by joining strings — vulnerable to SQL injection!
     fix: 'Use parameterized queries: cursor.execute(''... WHERE id = %s'', (user_id,))'
     languages:
@@ -1096,3 +1123,99 @@ rules:
         view: code
         flags:
         - IGNORECASE
+  - id: 80
+    severity: HIGH
+    category: Security
+    cwe: CWE-89
+    owasp: A03:2021 Injection
+    message: "SQL injection: untrusted data reaches an SQL query"
+    fix: "Pass values as query parameters (cursor.execute(sql, params)) instead of building the SQL string."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: sql
+  - id: 81
+    severity: HIGH
+    category: Security
+    cwe: CWE-78
+    owasp: A03:2021 Injection
+    message: "Command injection: untrusted data reaches a shell command"
+    fix: "Avoid the shell: subprocess.run([...], shell=False) with a fixed program, or quote with shlex.quote()."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: command
+  - id: 82
+    severity: HIGH
+    category: Security
+    cwe: CWE-95
+    owasp: A03:2021 Injection
+    message: "Code injection: untrusted data reaches eval/exec"
+    fix: "Do not evaluate user input. Parse it (json.loads, ast.literal_eval) or map it to an allow-list of actions."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: code
+  - id: 83
+    severity: HIGH
+    category: Security
+    cwe: CWE-22
+    owasp: A01:2021 Broken Access Control
+    message: "Path traversal: untrusted data reaches a file path"
+    fix: "Resolve the path and check it stays inside an allowed folder, or use werkzeug.utils.secure_filename()."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: path
+  - id: 84
+    severity: HIGH
+    category: Security
+    cwe: CWE-502
+    owasp: A08:2021 Software and Data Integrity Failures
+    message: "Unsafe deserialization: untrusted data reaches pickle/yaml/marshal"
+    fix: "Use json for data from outside, or yaml.safe_load(). Never unpickle data you did not create."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: deserialize
+  - id: 85
+    severity: HIGH
+    category: Security
+    cwe: CWE-918
+    owasp: A10:2021 Server-Side Request Forgery
+    message: "Server-side request forgery: untrusted data decides the URL of an outgoing request"
+    fix: "Allow-list hosts, or build the URL from a fixed base and validate the rest."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: ssrf
+  - id: 86
+    severity: HIGH
+    category: Security
+    cwe: CWE-601
+    owasp: A01:2021 Broken Access Control
+    message: "Open redirect: untrusted data decides where the user is redirected"
+    fix: "Redirect only to relative paths or to an allow-list of targets (url_for())."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: redirect
+  - id: 87
+    severity: HIGH
+    category: Security
+    cwe: CWE-1336
+    owasp: A03:2021 Injection
+    message: "Template or HTML injection: untrusted data reaches a template or Markup()"
+    fix: "Render a fixed template and pass the data as variables; let the template engine escape it."
+    languages:
+      python:
+        ast:
+          check: taint
+          sink: template

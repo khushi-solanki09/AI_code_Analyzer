@@ -28,6 +28,8 @@ SEVERITIES = ("HIGH", "MEDIUM", "LOW")
 CATEGORIES = ("Security", "Bug", "Best Practice", "Performance", "Code Quality")
 VIEWS = ("masked", "code", "comments")
 FLAGS = {"IGNORECASE": re.IGNORECASE, "DOTALL": re.DOTALL}
+CWE_RX = re.compile(r"^CWE-\d{1,4}$")
+OWASP_RX = re.compile(r"^A(0[1-9]|10):2021 .+")
 IMPL_KEYS = {"ast", "query", "sql", "regex", "text_check", "generated", "view", "multiline",
              "flags", "in_loop", "needs_no_exit"}
 
@@ -62,6 +64,8 @@ class Rule:
     message: str
     fix: str
     impls: dict = field(default_factory=dict)
+    cwe: str = None      # e.g. "CWE-89"
+    owasp: str = None    # e.g. "A03:2021 Injection"
 
     @property
     def languages(self):
@@ -162,8 +166,15 @@ def load_rules(path=RULES_PATH):
         if not isinstance(languages, dict) or not languages:
             problems.append("rule %d: 'languages' must be a non-empty mapping" % rid)
             continue
+        cwe, owasp = entry.get("cwe"), entry.get("owasp")
+        if cwe is not None and not (isinstance(cwe, str) and CWE_RX.match(cwe)):
+            problems.append("rule %d: cwe must look like 'CWE-89'" % rid)
+        if owasp is not None and not (isinstance(owasp, str) and OWASP_RX.match(owasp)):
+            problems.append("rule %d: owasp must look like 'A03:2021 Injection'" % rid)
+        if entry.get("category") == "Security" and cwe is None:
+            problems.append("rule %d: security rules need a cwe" % rid)
         rule = Rule(rid, entry.get("severity"), entry.get("category"), entry.get("message", ""),
-                    entry.get("fix", ""))
+                    entry.get("fix", ""), cwe=cwe, owasp=owasp)
         for lang, raw in languages.items():
             if lang not in LANGUAGES:
                 problems.append("rule %d: unknown language %r" % (rid, lang))

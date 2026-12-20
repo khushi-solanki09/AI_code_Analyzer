@@ -30,9 +30,10 @@ from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from ml.autofix import autofix
 from ml.bug_detector import detect_bugs, get_bug_summary, rules_for
 from ml.classifier import classify_code
-from ml.complexity import analyze_complexity
+from ml.complexity import NO_STANDARD_METRICS, analyze_complexity
 from ml.preprocess import DISPLAY_NAMES, SUPPORTED_LANGUAGES, normalize_language
 
 MAX_CODE_CHARS = 50_000          # about 1,500 lines of code
@@ -213,6 +214,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
                 "quality_score": 0, "time_complexity": "N/A",
                 "space_complexity": "N/A", "recursive_calls": 0,
                 "data_structures_used": 0,
+                **NO_STANDARD_METRICS,
             }
 
         # 3. ML classification
@@ -235,6 +237,17 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
                 "ml": opts["run_ml"],
             },
         })
+
+    @app.route("/fix", methods=["POST"])
+    @limiter.limit(analyze_limit)
+    def fix():
+        """Apply the safe automatic fixes and return the new code with a diff."""
+        opts = _parse_request()
+        if opts["language"] != "python":
+            raise BadRequest("Auto-fix is available for Python only.")
+        result = autofix(opts["code"])
+        result["language"] = DISPLAY_NAMES[opts["language"]]
+        return jsonify(result)
 
     # ===== ERRORS: always answer in JSON =====
     @app.errorhandler(BadRequest)
