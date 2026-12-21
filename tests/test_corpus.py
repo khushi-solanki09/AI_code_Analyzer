@@ -96,3 +96,13 @@ def test_independent_helpers():
     assert strip_fence("```python\nx = 1\n```") == "x = 1"
     assert short_name("Improper Neutralization of Special Elements used in an SQL Command (“SQL Injection”)") == "SQL Injection"
     assert short_name("safe") == "safe"
+
+
+def test_hybrid_features_counts_findings_and_metrics():
+    from ml.hybrid_features import extract, feature_names
+
+    vec = dict(zip(feature_names(), extract("import os\nx = eval(input())\nprint(x)\n", "Python"), strict=True))
+    assert vec["n_findings"] >= 1 and vec["sev_HIGH"] >= 1
+    assert vec["metric_total_lines"] == 3
+    clean = dict(zip(feature_names(), extract("def add(a, b):\n    return a + b\n", "Python"), strict=True))
+    assert clean["sev_HIGH"] == 0
