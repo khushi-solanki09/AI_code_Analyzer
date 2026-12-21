@@ -994,7 +994,7 @@ rules:
       javascript:
         query: |
           (binary_expression left: (string) @s operator: "+" (#match? @s "(?is)select\\b.*?\\bfrom\\b|insert\\s+into\\b|update\\s+\\w+\\s+set\\b|delete\\s+from\\b")) @hit
-          (template_string (template_substitution)) @hit (#match? @hit "(?is)select\\b.*?\\bfrom\\b|insert\\s+into\\b|update\\s+\\w+\\s+set\\b|delete\\s+from\\b")
+          ((template_string (template_substitution)) @hit (#match? @hit "(?is)select\\b.*?\\bfrom\\b|insert\\s+into\\b|update\\s+\\w+\\s+set\\b|delete\\s+from\\b"))
         regex: '[\"'']\s*(?:select\b.*?\bfrom\b|insert\s+into\b|update\s+\w+\s+set\b|delete\s+from\b)[^\"''\n]*[\"'']\s*\+|`\s*(?:select\b.*?\bfrom\b|insert\s+into\b|update\s+\w+\s+set\b|delete\s+from\b)[^`\n]*\$\{'
         flags:
         - IGNORECASE

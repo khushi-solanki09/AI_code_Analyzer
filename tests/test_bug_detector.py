@@ -224,3 +224,17 @@ def test_finding_shape_and_summary():
     assert {"rule_id", "line", "code", "severity", "message", "category", "fix"} <= set(bugs[0])
     s = get_bug_summary(bugs)
     assert s["total"] == len(bugs) == s["high"] + s["medium"] + s["low"]
+
+
+def _js_sql_rule_fires(code):
+    from ml.bug_detector import detect_bugs
+    return any(f.get("cwe") == "CWE-89" for f in detect_bugs(code, "JavaScript"))
+
+
+def test_js_sql_template_literal_fires_only_for_sql():
+    # regression: the tree-sitter predicate was outside its pattern, so every
+    # template string with ${} was reported as SQL injection
+    assert _js_sql_rule_fires("const q = `SELECT * FROM users WHERE id = ${id}`;\n")
+    assert _js_sql_rule_fires('const q = "SELECT * FROM users WHERE id = " + id;\n')
+    assert not _js_sql_rule_fires("const html = `<p>Hello ${name}</p>`;\n")
+    assert not _js_sql_rule_fires('const msg = "Hello " + name;\n')

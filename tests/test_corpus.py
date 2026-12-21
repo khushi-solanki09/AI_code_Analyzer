@@ -88,3 +88,11 @@ def test_cvefixes_unlike_training_flags_only_new_code():
     train = ["def add(a, b):\n    return a + b\n", "def sub(a, b):\n    return a - b\n"]
     test = ["def add(a, b):\n    return a + b\n", "import subprocess\nsubprocess.call(cmd, shell=True)\n"]
     assert unlike_training(train, test) == [1]
+
+
+def test_independent_helpers():
+    from ml.evaluate_independent import short_name, strip_fence
+
+    assert strip_fence("```python\nx = 1\n```") == "x = 1"
+    assert short_name("Improper Neutralization of Special Elements used in an SQL Command (“SQL Injection”)") == "SQL Injection"
+    assert short_name("safe") == "safe"
