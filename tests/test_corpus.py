@@ -70,3 +70,21 @@ def test_dataset_label_is_any_finding(tmp_path):
 def test_missing_corpus_gives_clear_error(tmp_path):
     with pytest.raises(FileNotFoundError, match="python -m ml.corpus.build"):
         load(str(tmp_path / "nope.jsonl"))
+
+
+def test_cvefixes_dedupe_removes_leaks():
+    import numpy as np
+
+    from ml.evaluate_cvefixes import dedupe
+
+    Xtr, ytr, Xte, yte = dedupe(["a", "a", "b"], np.array([0, 0, 1]), ["a", "c", "d"], np.array([1, 0, 1]))
+    assert Xtr == ["a", "b"] and list(ytr) == [0, 1]
+    assert Xte == ["c", "d"] and list(yte) == [0, 1]
+
+
+def test_cvefixes_unlike_training_flags_only_new_code():
+    from ml.evaluate_cvefixes import unlike_training
+
+    train = ["def add(a, b):\n    return a + b\n", "def sub(a, b):\n    return a - b\n"]
+    test = ["def add(a, b):\n    return a + b\n", "import subprocess\nsubprocess.call(cmd, shell=True)\n"]
+    assert unlike_training(train, test) == [1]
