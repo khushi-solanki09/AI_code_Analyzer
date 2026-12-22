@@ -1,0 +1,1878 @@
+{
+  "synthetic_python": {
+    "train": 595,
+    "test": 199,
+    "strict_test": 84,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 87.3,
+          "needs_improvement": {
+            "precision": 89.8,
+            "recall": 83.2,
+            "f1": 86.3
+          },
+          "good_code": {
+            "precision": 85.6,
+            "recall": 91.3,
+            "f1": 88.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 88.8,
+          "needs_improvement": {
+            "precision": 88.2,
+            "recall": 85.7,
+            "f1": 87.0
+          },
+          "good_code": {
+            "precision": 90.0,
+            "recall": 91.8,
+            "f1": 90.9
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 87.4,
+          "needs_improvement": {
+            "precision": 87.2,
+            "recall": 86.3,
+            "f1": 86.8
+          },
+          "good_code": {
+            "precision": 87.6,
+            "recall": 88.5,
+            "f1": 88.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 88.8,
+          "needs_improvement": {
+            "precision": 88.2,
+            "recall": 85.7,
+            "f1": 87.0
+          },
+          "good_code": {
+            "precision": 90.0,
+            "recall": 91.8,
+            "f1": 90.9
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 88.1,
+          "needs_improvement": {
+            "precision": 84.5,
+            "recall": 91.6,
+            "f1": 87.9
+          },
+          "good_code": {
+            "precision": 91.7,
+            "recall": 84.6,
+            "f1": 88.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 88.0,
+          "needs_improvement": {
+            "precision": 78.6,
+            "recall": 94.3,
+            "f1": 85.7
+          },
+          "good_code": {
+            "precision": 95.2,
+            "recall": 81.6,
+            "f1": 87.9
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 88.0,
+          "needs_improvement": {
+            "precision": 85.9,
+            "recall": 89.5,
+            "f1": 87.6
+          },
+          "good_code": {
+            "precision": 90.0,
+            "recall": 86.5,
+            "f1": 88.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 91.0,
+          "needs_improvement": {
+            "precision": 84.6,
+            "recall": 94.3,
+            "f1": 89.2
+          },
+          "good_code": {
+            "precision": 95.6,
+            "recall": 87.8,
+            "f1": 91.5
+          }
+        },
+        "seconds": 0
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 81.3,
+          "needs_improvement": {
+            "precision": 82.2,
+            "recall": 77.9,
+            "f1": 80.0
+          },
+          "good_code": {
+            "precision": 80.7,
+            "recall": 84.6,
+            "f1": 82.6
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 78.4,
+          "needs_improvement": {
+            "precision": 73.0,
+            "recall": 77.1,
+            "f1": 75.0
+          },
+          "good_code": {
+            "precision": 83.0,
+            "recall": 79.6,
+            "f1": 81.2
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 90.5,
+          "needs_improvement": {
+            "precision": 88.8,
+            "recall": 91.6,
+            "f1": 90.2
+          },
+          "good_code": {
+            "precision": 92.1,
+            "recall": 89.4,
+            "f1": 90.7
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 90.6,
+          "needs_improvement": {
+            "precision": 86.5,
+            "recall": 91.4,
+            "f1": 88.9
+          },
+          "good_code": {
+            "precision": 93.6,
+            "recall": 89.8,
+            "f1": 91.7
+          }
+        },
+        "seconds": 1
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 88.9,
+          "needs_improvement": {
+            "precision": 89.2,
+            "recall": 87.4,
+            "f1": 88.3
+          },
+          "good_code": {
+            "precision": 88.7,
+            "recall": 90.4,
+            "f1": 89.5
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 86.7,
+          "needs_improvement": {
+            "precision": 83.3,
+            "recall": 85.7,
+            "f1": 84.5
+          },
+          "good_code": {
+            "precision": 89.6,
+            "recall": 87.8,
+            "f1": 88.7
+          }
+        },
+        "seconds": 0
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 88.2,
+          "needs_improvement": {
+            "precision": 91.9,
+            "recall": 83.2,
+            "f1": 87.3
+          },
+          "good_code": {
+            "precision": 85.8,
+            "recall": 93.3,
+            "f1": 89.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 92.7,
+          "needs_improvement": {
+            "precision": 91.4,
+            "recall": 91.4,
+            "f1": 91.4
+          },
+          "good_code": {
+            "precision": 93.9,
+            "recall": 93.9,
+            "f1": 93.9
+          }
+        },
+        "seconds": 19
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 86.3,
+          "needs_improvement": {
+            "precision": 87.0,
+            "recall": 84.2,
+            "f1": 85.6
+          },
+          "good_code": {
+            "precision": 86.0,
+            "recall": 88.5,
+            "f1": 87.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 79.4,
+          "needs_improvement": {
+            "precision": 75.0,
+            "recall": 77.1,
+            "f1": 76.1
+          },
+          "good_code": {
+            "precision": 83.3,
+            "recall": 81.6,
+            "f1": 82.5
+          }
+        },
+        "seconds": 10
+      }
+    }
+  },
+  "synthetic_javascript": {
+    "train": 591,
+    "test": 197,
+    "strict_test": 89,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 83.8,
+          "needs_improvement": {
+            "precision": 82.1,
+            "recall": 83.9,
+            "f1": 83.0
+          },
+          "good_code": {
+            "precision": 85.3,
+            "recall": 83.7,
+            "f1": 84.5
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 80.7,
+          "needs_improvement": {
+            "precision": 75.8,
+            "recall": 75.8,
+            "f1": 75.8
+          },
+          "good_code": {
+            "precision": 85.7,
+            "recall": 85.7,
+            "f1": 85.7
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 87.3,
+          "needs_improvement": {
+            "precision": 86.2,
+            "recall": 87.1,
+            "f1": 86.6
+          },
+          "good_code": {
+            "precision": 88.3,
+            "recall": 87.5,
+            "f1": 87.9
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 84.7,
+          "needs_improvement": {
+            "precision": 79.4,
+            "recall": 81.8,
+            "f1": 80.6
+          },
+          "good_code": {
+            "precision": 89.1,
+            "recall": 87.5,
+            "f1": 88.3
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 87.8,
+          "needs_improvement": {
+            "precision": 86.3,
+            "recall": 88.2,
+            "f1": 87.2
+          },
+          "good_code": {
+            "precision": 89.2,
+            "recall": 87.5,
+            "f1": 88.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 85.3,
+          "needs_improvement": {
+            "precision": 77.8,
+            "recall": 84.8,
+            "f1": 81.2
+          },
+          "good_code": {
+            "precision": 90.6,
+            "recall": 85.7,
+            "f1": 88.1
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 89.1,
+          "needs_improvement": {
+            "precision": 91.9,
+            "recall": 84.9,
+            "f1": 88.3
+          },
+          "good_code": {
+            "precision": 87.4,
+            "recall": 93.3,
+            "f1": 90.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 86.7,
+          "needs_improvement": {
+            "precision": 89.7,
+            "recall": 78.8,
+            "f1": 83.9
+          },
+          "good_code": {
+            "precision": 88.3,
+            "recall": 94.6,
+            "f1": 91.4
+          }
+        },
+        "seconds": 0
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 84.7,
+          "needs_improvement": {
+            "precision": 84.6,
+            "recall": 82.8,
+            "f1": 83.7
+          },
+          "good_code": {
+            "precision": 84.9,
+            "recall": 86.5,
+            "f1": 85.7
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 82.9,
+          "needs_improvement": {
+            "precision": 75.0,
+            "recall": 81.8,
+            "f1": 78.3
+          },
+          "good_code": {
+            "precision": 88.7,
+            "recall": 83.9,
+            "f1": 86.2
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 90.2,
+          "needs_improvement": {
+            "precision": 91.1,
+            "recall": 88.2,
+            "f1": 89.6
+          },
+          "good_code": {
+            "precision": 89.7,
+            "recall": 92.3,
+            "f1": 91.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 88.2,
+          "needs_improvement": {
+            "precision": 90.0,
+            "recall": 81.8,
+            "f1": 85.7
+          },
+          "good_code": {
+            "precision": 89.8,
+            "recall": 94.6,
+            "f1": 92.2
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 87.4,
+          "needs_improvement": {
+            "precision": 85.4,
+            "recall": 88.2,
+            "f1": 86.8
+          },
+          "good_code": {
+            "precision": 89.1,
+            "recall": 86.5,
+            "f1": 87.8
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 79.0,
+          "needs_improvement": {
+            "precision": 71.4,
+            "recall": 75.8,
+            "f1": 73.5
+          },
+          "good_code": {
+            "precision": 85.2,
+            "recall": 82.1,
+            "f1": 83.6
+          }
+        },
+        "seconds": 0
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 89.7,
+          "needs_improvement": {
+            "precision": 84.0,
+            "recall": 95.7,
+            "f1": 89.4
+          },
+          "good_code": {
+            "precision": 95.6,
+            "recall": 83.7,
+            "f1": 89.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 88.3,
+          "needs_improvement": {
+            "precision": 78.9,
+            "recall": 90.9,
+            "f1": 84.5
+          },
+          "good_code": {
+            "precision": 94.1,
+            "recall": 85.7,
+            "f1": 89.7
+          }
+        },
+        "seconds": 18
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 86.0,
+          "needs_improvement": {
+            "precision": 82.2,
+            "recall": 89.2,
+            "f1": 85.6
+          },
+          "good_code": {
+            "precision": 89.6,
+            "recall": 82.7,
+            "f1": 86.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 83.8,
+          "needs_improvement": {
+            "precision": 77.1,
+            "recall": 81.8,
+            "f1": 79.4
+          },
+          "good_code": {
+            "precision": 88.9,
+            "recall": 85.7,
+            "f1": 87.3
+          }
+        },
+        "seconds": 9
+      }
+    }
+  },
+  "synthetic_java": {
+    "train": 601,
+    "test": 201,
+    "strict_test": 46,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 82.6,
+          "needs_improvement": {
+            "precision": 82.0,
+            "recall": 82.8,
+            "f1": 82.4
+          },
+          "good_code": {
+            "precision": 83.2,
+            "recall": 82.4,
+            "f1": 82.8
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 78.7,
+          "needs_improvement": {
+            "precision": 81.2,
+            "recall": 68.4,
+            "f1": 74.3
+          },
+          "good_code": {
+            "precision": 80.0,
+            "recall": 88.9,
+            "f1": 84.2
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 81.6,
+          "needs_improvement": {
+            "precision": 80.4,
+            "recall": 82.8,
+            "f1": 81.6
+          },
+          "good_code": {
+            "precision": 82.8,
+            "recall": 80.4,
+            "f1": 81.6
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 71.2,
+          "needs_improvement": {
+            "precision": 65.0,
+            "recall": 68.4,
+            "f1": 66.7
+          },
+          "good_code": {
+            "precision": 76.9,
+            "recall": 74.1,
+            "f1": 75.5
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 80.1,
+          "needs_improvement": {
+            "precision": 79.2,
+            "recall": 80.8,
+            "f1": 80.0
+          },
+          "good_code": {
+            "precision": 81.0,
+            "recall": 79.4,
+            "f1": 80.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 76.0,
+          "needs_improvement": {
+            "precision": 80.0,
+            "recall": 63.2,
+            "f1": 70.6
+          },
+          "good_code": {
+            "precision": 77.4,
+            "recall": 88.9,
+            "f1": 82.8
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 83.1,
+          "needs_improvement": {
+            "precision": 82.8,
+            "recall": 82.8,
+            "f1": 82.8
+          },
+          "good_code": {
+            "precision": 83.3,
+            "recall": 83.3,
+            "f1": 83.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 78.7,
+          "needs_improvement": {
+            "precision": 81.2,
+            "recall": 68.4,
+            "f1": 74.3
+          },
+          "good_code": {
+            "precision": 80.0,
+            "recall": 88.9,
+            "f1": 84.2
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 79.7,
+          "needs_improvement": {
+            "precision": 76.9,
+            "recall": 83.8,
+            "f1": 80.2
+          },
+          "good_code": {
+            "precision": 82.8,
+            "recall": 75.5,
+            "f1": 79.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 79.1,
+          "needs_improvement": {
+            "precision": 69.6,
+            "recall": 84.2,
+            "f1": 76.2
+          },
+          "good_code": {
+            "precision": 87.0,
+            "recall": 74.1,
+            "f1": 80.0
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 85.6,
+          "needs_improvement": {
+            "precision": 85.7,
+            "recall": 84.8,
+            "f1": 85.3
+          },
+          "good_code": {
+            "precision": 85.4,
+            "recall": 86.3,
+            "f1": 85.9
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 83.1,
+          "needs_improvement": {
+            "precision": 87.5,
+            "recall": 73.7,
+            "f1": 80.0
+          },
+          "good_code": {
+            "precision": 83.3,
+            "recall": 92.6,
+            "f1": 87.7
+          }
+        },
+        "seconds": 1
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 81.7,
+          "needs_improvement": {
+            "precision": 78.7,
+            "recall": 85.9,
+            "f1": 82.1
+          },
+          "good_code": {
+            "precision": 84.9,
+            "recall": 77.5,
+            "f1": 81.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 75.7,
+          "needs_improvement": {
+            "precision": 70.0,
+            "recall": 73.7,
+            "f1": 71.8
+          },
+          "good_code": {
+            "precision": 80.8,
+            "recall": 77.8,
+            "f1": 79.2
+          }
+        },
+        "seconds": 0
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 80.5,
+          "needs_improvement": {
+            "precision": 82.6,
+            "recall": 76.8,
+            "f1": 79.6
+          },
+          "good_code": {
+            "precision": 78.9,
+            "recall": 84.3,
+            "f1": 81.5
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 77.9,
+          "needs_improvement": {
+            "precision": 85.7,
+            "recall": 63.2,
+            "f1": 72.7
+          },
+          "good_code": {
+            "precision": 78.1,
+            "recall": 92.6,
+            "f1": 84.7
+          }
+        },
+        "seconds": 16
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 73.2,
+          "needs_improvement": {
+            "precision": 69.6,
+            "recall": 80.8,
+            "f1": 74.8
+          },
+          "good_code": {
+            "precision": 77.9,
+            "recall": 65.7,
+            "f1": 71.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 77.6,
+          "needs_improvement": {
+            "precision": 73.7,
+            "recall": 73.7,
+            "f1": 73.7
+          },
+          "good_code": {
+            "precision": 81.5,
+            "recall": 81.5,
+            "f1": 81.5
+          }
+        },
+        "seconds": 9
+      }
+    }
+  },
+  "synthetic_c++": {
+    "train": 570,
+    "test": 191,
+    "strict_test": 71,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 93.0,
+          "needs_improvement": {
+            "precision": 88.3,
+            "recall": 96.5,
+            "f1": 92.2
+          },
+          "good_code": {
+            "precision": 96.9,
+            "recall": 89.5,
+            "f1": 93.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 94.6,
+          "needs_improvement": {
+            "precision": 91.2,
+            "recall": 96.9,
+            "f1": 93.9
+          },
+          "good_code": {
+            "precision": 97.3,
+            "recall": 92.3,
+            "f1": 94.7
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 93.0,
+          "needs_improvement": {
+            "precision": 88.3,
+            "recall": 96.5,
+            "f1": 92.2
+          },
+          "good_code": {
+            "precision": 96.9,
+            "recall": 89.5,
+            "f1": 93.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 93.3,
+          "needs_improvement": {
+            "precision": 88.6,
+            "recall": 96.9,
+            "f1": 92.5
+          },
+          "good_code": {
+            "precision": 97.2,
+            "recall": 89.7,
+            "f1": 93.3
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 94.0,
+          "needs_improvement": {
+            "precision": 90.2,
+            "recall": 96.5,
+            "f1": 93.3
+          },
+          "good_code": {
+            "precision": 97.0,
+            "recall": 91.4,
+            "f1": 94.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 94.6,
+          "needs_improvement": {
+            "precision": 91.2,
+            "recall": 96.9,
+            "f1": 93.9
+          },
+          "good_code": {
+            "precision": 97.3,
+            "recall": 92.3,
+            "f1": 94.7
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 94.0,
+          "needs_improvement": {
+            "precision": 90.2,
+            "recall": 96.5,
+            "f1": 93.3
+          },
+          "good_code": {
+            "precision": 97.0,
+            "recall": 91.4,
+            "f1": 94.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 96.2,
+          "needs_improvement": {
+            "precision": 91.4,
+            "recall": 100.0,
+            "f1": 95.5
+          },
+          "good_code": {
+            "precision": 100.0,
+            "recall": 92.3,
+            "f1": 96.0
+          }
+        },
+        "seconds": 0
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 94.9,
+          "needs_improvement": {
+            "precision": 92.2,
+            "recall": 96.5,
+            "f1": 94.3
+          },
+          "good_code": {
+            "precision": 97.0,
+            "recall": 93.3,
+            "f1": 95.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 95.9,
+          "needs_improvement": {
+            "precision": 93.9,
+            "recall": 96.9,
+            "f1": 95.4
+          },
+          "good_code": {
+            "precision": 97.4,
+            "recall": 94.9,
+            "f1": 96.1
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 94.9,
+          "needs_improvement": {
+            "precision": 92.2,
+            "recall": 96.5,
+            "f1": 94.3
+          },
+          "good_code": {
+            "precision": 97.0,
+            "recall": 93.3,
+            "f1": 95.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 97.4,
+          "needs_improvement": {
+            "precision": 94.1,
+            "recall": 100.0,
+            "f1": 97.0
+          },
+          "good_code": {
+            "precision": 100.0,
+            "recall": 94.9,
+            "f1": 97.4
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 94.1,
+          "needs_improvement": {
+            "precision": 89.4,
+            "recall": 97.7,
+            "f1": 93.3
+          },
+          "good_code": {
+            "precision": 97.9,
+            "recall": 90.5,
+            "f1": 94.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 94.9,
+          "needs_improvement": {
+            "precision": 88.9,
+            "recall": 100.0,
+            "f1": 94.1
+          },
+          "good_code": {
+            "precision": 100.0,
+            "recall": 89.7,
+            "f1": 94.6
+          }
+        },
+        "seconds": 0
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 94.7,
+          "needs_improvement": {
+            "precision": 89.5,
+            "recall": 98.8,
+            "f1": 93.9
+          },
+          "good_code": {
+            "precision": 99.0,
+            "recall": 90.5,
+            "f1": 94.5
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 92.0,
+          "needs_improvement": {
+            "precision": 86.1,
+            "recall": 96.9,
+            "f1": 91.2
+          },
+          "good_code": {
+            "precision": 97.1,
+            "recall": 87.2,
+            "f1": 91.9
+          }
+        },
+        "seconds": 16
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 94.3,
+          "needs_improvement": {
+            "precision": 92.1,
+            "recall": 95.3,
+            "f1": 93.7
+          },
+          "good_code": {
+            "precision": 96.1,
+            "recall": 93.3,
+            "f1": 94.7
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 94.3,
+          "needs_improvement": {
+            "precision": 93.8,
+            "recall": 93.8,
+            "f1": 93.8
+          },
+          "good_code": {
+            "precision": 94.9,
+            "recall": 94.9,
+            "f1": 94.9
+          }
+        },
+        "seconds": 8
+      }
+    }
+  },
+  "cvefixes_python": {
+    "train": 3834,
+    "test": 821,
+    "strict_test": 630,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 77.2,
+          "needs_improvement": {
+            "precision": 51.8,
+            "recall": 59.7,
+            "f1": 55.5
+          },
+          "good_code": {
+            "precision": 96.1,
+            "recall": 94.7,
+            "f1": 95.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 76.1,
+          "needs_improvement": {
+            "precision": 48.4,
+            "recall": 57.7,
+            "f1": 52.6
+          },
+          "good_code": {
+            "precision": 96.1,
+            "recall": 94.5,
+            "f1": 95.3
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 76.1,
+          "needs_improvement": {
+            "precision": 61.5,
+            "recall": 55.6,
+            "f1": 58.4
+          },
+          "good_code": {
+            "precision": 95.8,
+            "recall": 96.7,
+            "f1": 96.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 73.3,
+          "needs_improvement": {
+            "precision": 56.5,
+            "recall": 50.0,
+            "f1": 53.1
+          },
+          "good_code": {
+            "precision": 95.5,
+            "recall": 96.5,
+            "f1": 96.0
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 66.3,
+          "needs_improvement": {
+            "precision": 82.8,
+            "recall": 33.3,
+            "f1": 47.5
+          },
+          "good_code": {
+            "precision": 93.9,
+            "recall": 99.3,
+            "f1": 96.6
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 63.3,
+          "needs_improvement": {
+            "precision": 87.5,
+            "recall": 26.9,
+            "f1": 41.2
+          },
+          "good_code": {
+            "precision": 93.8,
+            "recall": 99.7,
+            "f1": 96.6
+          }
+        },
+        "seconds": 2
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 70.4,
+          "needs_improvement": {
+            "precision": 83.3,
+            "recall": 41.7,
+            "f1": 55.6
+          },
+          "good_code": {
+            "precision": 94.6,
+            "recall": 99.2,
+            "f1": 96.9
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 66.1,
+          "needs_improvement": {
+            "precision": 85.0,
+            "recall": 32.7,
+            "f1": 47.2
+          },
+          "good_code": {
+            "precision": 94.3,
+            "recall": 99.5,
+            "f1": 96.8
+          }
+        },
+        "seconds": 3
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 58.4,
+          "needs_improvement": {
+            "precision": 15.7,
+            "recall": 34.7,
+            "f1": 21.6
+          },
+          "good_code": {
+            "precision": 92.9,
+            "recall": 82.1,
+            "f1": 87.2
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 57.7,
+          "needs_improvement": {
+            "precision": 14.5,
+            "recall": 32.7,
+            "f1": 20.1
+          },
+          "good_code": {
+            "precision": 93.2,
+            "recall": 82.7,
+            "f1": 87.6
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 71.2,
+          "needs_improvement": {
+            "precision": 86.1,
+            "recall": 43.1,
+            "f1": 57.4
+          },
+          "good_code": {
+            "precision": 94.8,
+            "recall": 99.3,
+            "f1": 97.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 67.1,
+          "needs_improvement": {
+            "precision": 90.0,
+            "recall": 34.6,
+            "f1": 50.0
+          },
+          "good_code": {
+            "precision": 94.4,
+            "recall": 99.7,
+            "f1": 97.0
+          }
+        },
+        "seconds": 3
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 75.0,
+          "needs_improvement": {
+            "precision": 44.1,
+            "recall": 56.9,
+            "f1": 49.7
+          },
+          "good_code": {
+            "precision": 95.7,
+            "recall": 93.1,
+            "f1": 94.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 74.6,
+          "needs_improvement": {
+            "precision": 43.3,
+            "recall": 55.8,
+            "f1": 48.7
+          },
+          "good_code": {
+            "precision": 95.9,
+            "recall": 93.4,
+            "f1": 94.7
+          }
+        },
+        "seconds": 1
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 74.1,
+          "needs_improvement": {
+            "precision": 38.7,
+            "recall": 56.9,
+            "f1": 46.1
+          },
+          "good_code": {
+            "precision": 95.7,
+            "recall": 91.3,
+            "f1": 93.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 73.4,
+          "needs_improvement": {
+            "precision": 35.8,
+            "recall": 55.8,
+            "f1": 43.6
+          },
+          "good_code": {
+            "precision": 95.8,
+            "recall": 91.0,
+            "f1": 93.3
+          }
+        },
+        "seconds": 111
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 75.7,
+          "needs_improvement": {
+            "precision": 26.0,
+            "recall": 70.8,
+            "f1": 38.1
+          },
+          "good_code": {
+            "precision": 96.6,
+            "recall": 80.6,
+            "f1": 87.9
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 75.7,
+          "needs_improvement": {
+            "precision": 25.9,
+            "recall": 69.2,
+            "f1": 37.7
+          },
+          "good_code": {
+            "precision": 96.7,
+            "recall": 82.2,
+            "f1": 88.9
+          }
+        },
+        "seconds": 47
+      }
+    }
+  },
+  "devign_c": {
+    "train": 10000,
+    "test": 2728,
+    "strict_test": 1890,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 62.4,
+          "needs_improvement": {
+            "precision": 58.6,
+            "recall": 62.2,
+            "f1": 60.3
+          },
+          "good_code": {
+            "precision": 66.1,
+            "recall": 62.6,
+            "f1": 64.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 63.7,
+          "needs_improvement": {
+            "precision": 61.6,
+            "recall": 62.0,
+            "f1": 61.8
+          },
+          "good_code": {
+            "precision": 65.8,
+            "recall": 65.4,
+            "f1": 65.6
+          }
+        },
+        "seconds": 1
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 61.8,
+          "needs_improvement": {
+            "precision": 58.3,
+            "recall": 60.1,
+            "f1": 59.2
+          },
+          "good_code": {
+            "precision": 65.2,
+            "recall": 63.4,
+            "f1": 64.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 63.9,
+          "needs_improvement": {
+            "precision": 62.1,
+            "recall": 61.3,
+            "f1": 61.7
+          },
+          "good_code": {
+            "precision": 65.8,
+            "recall": 66.5,
+            "f1": 66.2
+          }
+        },
+        "seconds": 1
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 57.9,
+          "needs_improvement": {
+            "precision": 56.2,
+            "recall": 46.9,
+            "f1": 51.1
+          },
+          "good_code": {
+            "precision": 60.4,
+            "recall": 68.9,
+            "f1": 64.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 60.5,
+          "needs_improvement": {
+            "precision": 62.4,
+            "recall": 45.7,
+            "f1": 52.8
+          },
+          "good_code": {
+            "precision": 60.8,
+            "recall": 75.4,
+            "f1": 67.3
+          }
+        },
+        "seconds": 22
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 58.1,
+          "needs_improvement": {
+            "precision": 54.8,
+            "recall": 54.1,
+            "f1": 54.5
+          },
+          "good_code": {
+            "precision": 61.4,
+            "recall": 62.0,
+            "f1": 61.7
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 60.0,
+          "needs_improvement": {
+            "precision": 58.6,
+            "recall": 54.0,
+            "f1": 56.2
+          },
+          "good_code": {
+            "precision": 61.6,
+            "recall": 65.9,
+            "f1": 63.7
+          }
+        },
+        "seconds": 13
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 53.4,
+          "needs_improvement": {
+            "precision": 50.2,
+            "recall": 43.0,
+            "f1": 46.3
+          },
+          "good_code": {
+            "precision": 56.8,
+            "recall": 63.8,
+            "f1": 60.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 54.3,
+          "needs_improvement": {
+            "precision": 52.7,
+            "recall": 43.0,
+            "f1": 47.4
+          },
+          "good_code": {
+            "precision": 56.3,
+            "recall": 65.5,
+            "f1": 60.6
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 58.6,
+          "needs_improvement": {
+            "precision": 55.6,
+            "recall": 53.7,
+            "f1": 54.6
+          },
+          "good_code": {
+            "precision": 61.7,
+            "recall": 63.6,
+            "f1": 62.6
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 60.7,
+          "needs_improvement": {
+            "precision": 59.8,
+            "recall": 53.6,
+            "f1": 56.5
+          },
+          "good_code": {
+            "precision": 62.0,
+            "recall": 67.7,
+            "f1": 64.8
+          }
+        },
+        "seconds": 13
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 63.2,
+          "needs_improvement": {
+            "precision": 60.0,
+            "recall": 61.1,
+            "f1": 60.6
+          },
+          "good_code": {
+            "precision": 66.4,
+            "recall": 65.4,
+            "f1": 65.9
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 64.7,
+          "needs_improvement": {
+            "precision": 63.1,
+            "recall": 61.7,
+            "f1": 62.4
+          },
+          "good_code": {
+            "precision": 66.4,
+            "recall": 67.8,
+            "f1": 67.1
+          }
+        },
+        "seconds": 6
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 61.8,
+          "needs_improvement": {
+            "precision": 55.1,
+            "recall": 77.0,
+            "f1": 64.2
+          },
+          "good_code": {
+            "precision": 70.4,
+            "recall": 46.5,
+            "f1": 56.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 62.8,
+          "needs_improvement": {
+            "precision": 57.2,
+            "recall": 77.1,
+            "f1": 65.7
+          },
+          "good_code": {
+            "precision": 70.3,
+            "recall": 48.4,
+            "f1": 57.3
+          }
+        },
+        "seconds": 262
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 60.4,
+          "needs_improvement": {
+            "precision": 56.9,
+            "recall": 58.6,
+            "f1": 57.7
+          },
+          "good_code": {
+            "precision": 63.9,
+            "recall": 62.2,
+            "f1": 63.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 62.1,
+          "needs_improvement": {
+            "precision": 60.0,
+            "recall": 59.9,
+            "f1": 59.9
+          },
+          "good_code": {
+            "precision": 64.2,
+            "recall": 64.3,
+            "f1": 64.3
+          }
+        },
+        "seconds": 117
+      }
+    }
+  },
+  "java_small": {
+    "train": 694,
+    "test": 232,
+    "strict_test": 68,
+    "models": {
+      "char_logreg (reference)": {
+        "all_test": {
+          "balanced_accuracy": 82.8,
+          "needs_improvement": {
+            "precision": 81.5,
+            "recall": 88.7,
+            "f1": 84.9
+          },
+          "good_code": {
+            "precision": 85.6,
+            "recall": 76.9,
+            "f1": 81.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 80.1,
+          "needs_improvement": {
+            "precision": 80.5,
+            "recall": 86.8,
+            "f1": 83.5
+          },
+          "good_code": {
+            "precision": 81.5,
+            "recall": 73.3,
+            "f1": 77.2
+          }
+        },
+        "seconds": 0
+      },
+      "linear_svm": {
+        "all_test": {
+          "balanced_accuracy": 80.5,
+          "needs_improvement": {
+            "precision": 78.6,
+            "recall": 88.7,
+            "f1": 83.3
+          },
+          "good_code": {
+            "precision": 84.8,
+            "recall": 72.2,
+            "f1": 78.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 79.7,
+          "needs_improvement": {
+            "precision": 79.1,
+            "recall": 89.5,
+            "f1": 84.0
+          },
+          "good_code": {
+            "precision": 84.0,
+            "recall": 70.0,
+            "f1": 76.4
+          }
+        },
+        "seconds": 0
+      },
+      "random_forest": {
+        "all_test": {
+          "balanced_accuracy": 82.3,
+          "needs_improvement": {
+            "precision": 84.3,
+            "recall": 82.3,
+            "f1": 83.3
+          },
+          "good_code": {
+            "precision": 80.2,
+            "recall": 82.4,
+            "f1": 81.3
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 84.5,
+          "needs_improvement": {
+            "precision": 90.9,
+            "recall": 78.9,
+            "f1": 84.5
+          },
+          "good_code": {
+            "precision": 77.1,
+            "recall": 90.0,
+            "f1": 83.1
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_text": {
+        "all_test": {
+          "balanced_accuracy": 82.0,
+          "needs_improvement": {
+            "precision": 81.7,
+            "recall": 86.3,
+            "f1": 83.9
+          },
+          "good_code": {
+            "precision": 83.2,
+            "recall": 77.8,
+            "f1": 80.4
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 79.1,
+          "needs_improvement": {
+            "precision": 81.6,
+            "recall": 81.6,
+            "f1": 81.6
+          },
+          "good_code": {
+            "precision": 76.7,
+            "recall": 76.7,
+            "f1": 76.7
+          }
+        },
+        "seconds": 1
+      },
+      "lightgbm_analyzer_features_only": {
+        "all_test": {
+          "balanced_accuracy": 72.6,
+          "needs_improvement": {
+            "precision": 76.3,
+            "recall": 70.2,
+            "f1": 73.1
+          },
+          "good_code": {
+            "precision": 68.6,
+            "recall": 75.0,
+            "f1": 71.7
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 70.2,
+          "needs_improvement": {
+            "precision": 73.7,
+            "recall": 73.7,
+            "f1": 73.7
+          },
+          "good_code": {
+            "precision": 66.7,
+            "recall": 66.7,
+            "f1": 66.7
+          }
+        },
+        "seconds": 0
+      },
+      "hybrid_lightgbm (text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 84.8,
+          "needs_improvement": {
+            "precision": 85.0,
+            "recall": 87.1,
+            "f1": 86.1
+          },
+          "good_code": {
+            "precision": 84.8,
+            "recall": 82.4,
+            "f1": 83.6
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 82.1,
+          "needs_improvement": {
+            "precision": 84.2,
+            "recall": 84.2,
+            "f1": 84.2
+          },
+          "good_code": {
+            "precision": 80.0,
+            "recall": 80.0,
+            "f1": 80.0
+          }
+        },
+        "seconds": 1
+      },
+      "hybrid_logreg (char text + analyzer)": {
+        "all_test": {
+          "balanced_accuracy": 78.7,
+          "needs_improvement": {
+            "precision": 79.5,
+            "recall": 81.5,
+            "f1": 80.5
+          },
+          "good_code": {
+            "precision": 78.1,
+            "recall": 75.9,
+            "f1": 77.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 71.8,
+          "needs_improvement": {
+            "precision": 75.7,
+            "recall": 73.7,
+            "f1": 74.7
+          },
+          "good_code": {
+            "precision": 67.7,
+            "recall": 70.0,
+            "f1": 68.9
+          }
+        },
+        "seconds": 0
+      },
+      "cnn_chars": {
+        "all_test": {
+          "balanced_accuracy": 77.6,
+          "needs_improvement": {
+            "precision": 77.0,
+            "recall": 83.9,
+            "f1": 80.3
+          },
+          "good_code": {
+            "precision": 79.4,
+            "recall": 71.3,
+            "f1": 75.1
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 66.5,
+          "needs_improvement": {
+            "precision": 69.0,
+            "recall": 76.3,
+            "f1": 72.5
+          },
+          "good_code": {
+            "precision": 65.4,
+            "recall": 56.7,
+            "f1": 60.7
+          }
+        },
+        "seconds": 16
+      },
+      "bilstm_tokens": {
+        "all_test": {
+          "balanced_accuracy": 79.6,
+          "needs_improvement": {
+            "precision": 77.9,
+            "recall": 87.9,
+            "f1": 82.6
+          },
+          "good_code": {
+            "precision": 83.7,
+            "recall": 71.3,
+            "f1": 77.0
+          }
+        },
+        "strict": {
+          "balanced_accuracy": 74.1,
+          "needs_improvement": {
+            "precision": 75.6,
+            "recall": 81.6,
+            "f1": 78.5
+          },
+          "good_code": {
+            "precision": 74.1,
+            "recall": 66.7,
+            "f1": 70.2
+          }
+        },
+        "seconds": 11
+      }
+    }
+  }
+}

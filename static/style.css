@@ -434,3 +434,18 @@ body {
   .hero { display: none; }
   .header { padding: 12px 18px; }
 }
+
+/* ---- Auto-fix ---- */
+.fix-btn { background: linear-gradient(135deg,#3b82f6,#8b5cf6); color:#fff; border:0; border-radius:8px;
+  padding:8px 14px; font-size:12px; font-weight:600; cursor:pointer; margin-top:8px; }
+.fix-btn:hover { filter: brightness(1.1); }
+.fix-btn-alt { background: transparent; border:1px solid var(--border); color:#9db4d0; margin-left:8px; }
+.fix-actions { display:flex; flex-wrap:wrap; }
+.fix-desc { font-size:12px; text-align:right; max-width:60%; }
+.diff-box { margin-top:10px; background:#08111f; border:1px solid var(--border); border-radius:8px; padding:10px;
+  font-size:11px; line-height:1.5; overflow-x:auto; white-space:pre; font-family:ui-monospace,Menlo,Consolas,monospace; }
+.diff-add { color:#34d399; background:rgba(52,211,153,0.08); display:inline-block; min-width:100%; }
+.diff-del { color:#f87171; background:rgba(248,113,113,0.08); display:inline-block; min-width:100%; }
+.diff-hunk { color:#60a5fa; }
+.diff-file { color:#7e93ad; }
+.diff-ctx { color:#9db4d0; }

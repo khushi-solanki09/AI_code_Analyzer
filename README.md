@@ -1,154 +1,248 @@
 # AI Code Analyzer
 
-AI Code Analyzer is a machine learning-powered web application that reviews source code, detects bugs, estimates complexity, and evaluates overall code quality in real time.
+A Flask web app that reviews pasted source code. It finds bugs and security problems with parser-based rules and taint analysis, tags them with CWE and OWASP ids, measures complexity with standard metrics, fixes common Python problems automatically (with a diff you can review), and adds a machine-learning vulnerability hint.
 
-The project combines rule-based static analysis with Machine Learning techniques to help developers identify mistakes, improve code quality, and better understand performance implications.
+Live demo: https://ai-code-analyzer-i6je.onrender.com/
 
- Live Demo: https://ai-code-analyzer-i6je.onrender.com/
-
----
-
-## What the Project Does
-
-Users can paste code directly into the web interface and instantly receive detailed analysis from multiple intelligent modules.
-
-### Bug Detection Engine
-The analyzer scans code line-by-line using 50+ custom detection rules designed to identify:
-- Security vulnerabilities
-- Logical bugs
-- Performance issues
-- Poor coding practices
-- Common beginner mistakes
-- Code quality problems
-
-Each detected issue includes:
-- Severity level (High / Medium / Low)
-- Description of the problem
-- Suggested fix or improvement
+Everything runs locally on the server. There are no calls to external APIs.
 
 ---
 
-## Complexity Analysis
+## What it does
 
-The system estimates:
-- Time Complexity
-- Space Complexity
-- Overall Code Quality Score
-
-It can identify common complexity patterns such as:
-- O(1)
-- O(log n)
-- O(n)
-- O(n²)
-- O(n³)
-- O(2^n)
-
-The analysis is based on loop detection, nesting depth, recursion tracking, and pattern recognition.
-
----
-
-## Machine Learning Classifier
-
-The application includes a trained Multinomial Naive Bayes model that predicts whether submitted code is:
-- Good Code
-- Needs Improvement
-
-The classifier also provides a confidence score for each prediction.
-
-### Model Performance
-The ML model was evaluated using 5-Fold Stratified Cross-Validation on 151 multilingual code samples.
-
-| Metric | Score |
+| Module | How it works |
 |---|---|
-| Accuracy | 85.43% |
-| Precision | 81.73% |
-| Recall | 96.59% |
-| F1 Score | 88.54% |
+| Bug and security detection | 99 rules in `ml/rules/rules.yaml`. Code is parsed first: Python with `ast`, JavaScript/Java/C++ with tree-sitter, SQL with sqlparse. If the code does not parse, each rule falls back to a regular expression on a copy with comments and string contents blanked. Every finding reports which engine produced it |
+| Taint analysis (Python) | `ml/taint.py` follows untrusted data from sources (`input()`, `sys.argv`, Flask `request`, route parameters) to dangerous sinks across lines, branches, loops and local functions. Eight sink kinds: SQL, shell command, `eval`/`exec`, file path, deserialization, outgoing request URL (SSRF), redirect, template/HTML; plus log injection. Sanitizers such as `shlex.quote`, `int()`, `os.path.basename` and parameterized queries stop the flow |
+| CWE and OWASP tags | Every security rule carries a CWE id (19 distinct CWEs) and, where it applies, an OWASP Top 10 (2021) category. The page shows them as badges |
+| Complexity | Time and space estimate (static, heuristic) plus standard metrics: cyclomatic complexity, cognitive complexity (SonarSource method), Halstead volume and the maintainability index, for Python, JavaScript, Java and C++ |
+| Auto-fix (Python) | `POST /fix` and the "Auto-fix my code" button apply 17 kinds of fix to the source text. Each fix is applied on its own and checked: the code must still parse, the finding it targets must go away and no new high-severity finding may appear. You get a unified diff |
+| ML vulnerability hint | One model per language, trained on independent vulnerability datasets (see below). It is a hint with a stated accuracy, not a detector |
+| Ask about your analysis | A keyword-based helper that reads the latest analysis and answers from it. It is not an AI model |
+
+The browser also guesses the language from the code and warns if it does not match the selected tab. That check is a simple pattern test, not a parser.
+
+### Rules per language
+
+| Language | Rules | Of which parser-based | Engine |
+|---|---|---|---|
+| Python | 71 | 67 | `ast` (+ taint analysis) |
+| JavaScript | 23 | 15 | tree-sitter |
+| Java | 23 | 14 | tree-sitter |
+| C++ | 17 | 12 | tree-sitter |
+| SQL | 9 | 3 | sqlparse |
+
+Several rules cover more than one language, so the numbers add up to more than 99. 34 rules are security rules. Java, JavaScript and C++ security rules for deserialization, command injection, XXE, weak crypto, path traversal, reflected XSS, open redirect, log injection, format strings, unchecked `malloc`, allocation-size overflow and `scanf("%s")` are single-statement patterns, not data-flow analysis: they catch the common direct form (for example `res.send(req.query.x)`) and miss flows that pass through several variables.
+
+Rules are data in `ml/rules/rules.yaml` (id, severity, category, CWE, OWASP, message, fix and per-language implementations). `ml/rule_loader.py` validates the file at start-up, including compiling every regex and tree-sitter query, and refuses to start with a list of all problems.
+
+### Complexity cases handled
+
+- Loops that halve or double their counter are O(log n); loops over a constant range are O(1).
+- Naive recursion with two calls is O(2^n); with `lru_cache` or a memo dict it is O(n).
+- Divide-and-conquer recursion (binary search, merge sort) is O(log n) or O(n log n).
+- Library calls with hidden cost are counted: `sorted()`, `.sort()`, `sum()`/`max()`/`min()` inside a loop.
+
+My cyclomatic numbers match the `radon` library on 95.5% of 6,263 Python standard-library functions; the differences are known (radon counts `assert`, loop `else` and nested closures differently). The time/space result is a static estimate: it cannot know input sizes or what imported functions cost.
 
 ---
 
-## Supported Languages
+## How well does it work? (measured, with limits)
 
-- Python
-- JavaScript
-- Java
-- C++
-- SQL
+The project keeps its experiments in `ml/` and their results in `ml/metrics_*.json`. Datasets are not stored in the repo (see "Reproducing the experiments").
+
+### 1. The ML vulnerability hint
+
+Each language has its own model: character 3-5-gram TF-IDF + logistic regression (`ml/train_classifier.py`, saved to `ml/model/`, with a model card `ml/model/model_card.json`). Scores are balanced accuracy (50% = guessing) on held-out data, with duplicates between training and test removed.
+
+| Language | Trained and tested on | Balanced accuracy | Real code? |
+|---|---|---|---|
+| Python | DetectVul/CVEFixes (functions from real CVE fixes) | 77.2% | Yes |
+| C / C++ | DetectVul/devign (real C functions from QEMU and FFmpeg) | 62.4% | Yes |
+| Java | AI-written samples + a small Java set | 88.6% / 87.5% | No: real-world accuracy unknown |
+| JavaScript | AI-written samples | 83.8% | No: real-world accuracy unknown |
+
+Important caveats:
+- **AI-written training data does not transfer to real code.** A Python model trained on AI-written samples scores 50.0% (chance) on real CVE code, and the C++ one scores 50.5% on real C. So the Java and JavaScript numbers must not be read as real-world accuracy, and the app labels those two models "experimental".
+- Real-code accuracy is modest (about 77% Python, 62% C). On `pickle.loads(blob); os.system(cmd)` the Python model says "Likely Safe". This is why the rules and the taint analysis are the main detectors and the model is shown only as a hint with its accuracy next to it.
+- JavaScript and Java have no real-code labeled dataset in this project. The synthetic dataset also has noisy labels (for example a harmless age-check program labeled as XSS).
+- SQL is not covered.
+
+### 2. Which model? Nine families compared
+
+`python -m ml.evaluate_models` compares nine model families on seven datasets, using one fixed split per dataset (the neural nets pick their epoch on a validation slice of the training data only):
+
+| Model | Real: CVEfixes Python | Real: Devign C | AI-written sets (4 languages, average) |
+|---|---|---|---|
+| **Char n-gram TF-IDF + logistic regression (shipped)** | **77.2** | 62.4 | 86.7 |
+| Linear SVM | 76.1 | 61.8 | 87.3 |
+| Random forest | 66.3 | 57.9 | 87.5 |
+| LightGBM on text | 70.4 | 58.1 | 88.5 |
+| LightGBM on analyzer features only | 58.4 | 53.4 | 85.2 |
+| Hybrid: text + analyzer features, LightGBM | 71.2 | 58.6 | 90.3 |
+| Hybrid: char text + analyzer features, logistic regression | 75.0 | 63.2 | 88.0 |
+| Character CNN (PyTorch) | 74.1 | 61.8 | 88.3 |
+| Token BiLSTM (PyTorch) | 75.7 | 60.4 | 85.0 |
+
+The simple linear model is best or tied on real code. Tree models, neural networks and the hybrid with the analyzer's own features do not beat it there; the hybrid wins only on AI-written data. Test sets are small (about 200 samples for the AI-written ones, 2,700 for Devign), so gaps under about 3 points are noise. Pretrained code models (CodeBERT, UniXcoder) were not tested: their weights are hosted where this environment could not reach.
+
+An earlier version of this project used TF-IDF + Naive Bayes trained on 151 hand-written samples and reported 83.9% accuracy. That number came from a small, one-author dataset (`ml/evaluate.py`, kept as a reference). On the independent real-code data the same Naive Bayes family scores 74.5% (Python) and 58.6% (C), below the model that ships now.
+
+### 3. How well do the rules catch vulnerabilities?
+
+`python -m ml.evaluate_independent` runs the rule engine on the AI-written vulnerability set (13 vulnerability types, "safe" counterparts included). Because the labels are noisy and a "safe" sample often still contains risky calls, read these as rough figures:
+
+| Language | Security rules fire on vulnerable samples | ...on "safe" samples | Right CWE named |
+|---|---|---|---|
+| Python | 80.3% | 69.1% | 50.8% |
+| JavaScript | 46.1% | 15.6% | 19.9% |
+| Java | 38.6% | 31.5% | 19.9% |
+| C++ | 66.4% | 14.1% | 61.1% |
+
+On real code the picture is weaker: on 345 parseable Python functions from the CVE fixes dataset, the security rules flag 6.5% of the 31 vulnerable ones (and 2.5% of the safe ones). Our rules catch the textbook patterns, not most real-world CVEs. The new Java/JavaScript/C++ rules fire on none of 3,883 snippets from mature libraries (gson, commons-lang, express, lodash, fmt, spdlog and others), and they do fire on intentionally vulnerable projects (49 command-injection hits in OWASP Benchmark and WebGoat).
+
+This evaluation found a real bug (a tree-sitter predicate placed outside its pattern made the JavaScript SQL-injection rule flag every template string with `${}`); it is fixed and has a regression test.
+
+### 4. The code corpus
+
+`python -m ml.corpus.build` downloads 27 open-source repositories (permissive licenses and teaching projects; the list with licenses and the exact commit used is in `ml/corpus/repos.py` and `ml/corpus/manifest.json`), cuts them into about 9,800 function-sized snippets and records what our analyzer finds in each. These labels come from our own rule engine, so a classifier trained on them can only copy the rules, which is why it is not used for the shipped model. It is used to check the rules for false positives on clean code.
 
 ---
 
-## Key Features
+## API
 
-- Real-time code analysis
-- AI-powered quality prediction
-- Automatic bug detection
-- Complexity estimation
-- Auto-fix suggestions
-- Language mismatch detection
-- Interactive "Chat with Code" feature
-- Fully offline processing (no external APIs)
+`POST /analyze` with a JSON body:
+
+```json
+{
+  "code": "x = eval(user_input)",
+  "language": "Python",
+  "run_bug": true,
+  "run_security": true,
+  "run_complex": true,
+  "run_ml": true
+}
+```
+
+- `code` is required, a string, at most 50,000 characters.
+- `language` is one of Python, JavaScript, Java, C++, SQL (default Python).
+- The four `run_*` options are optional booleans (default true).
+- Each finding has `severity`, `category`, `message`, `fix`, `line`, `engine` and, for security rules, `cwe` and `owasp`.
+- `classification` holds `verdict` ("Likely Vulnerable", "Likely Safe" or "N/A"), `confidence`, `risk_score`, `expected_accuracy`, `validated_on_real_code` and a `note`.
+
+`POST /fix` with `{"code": "...", "language": "Python"}` returns `fixed_code`, a unified `diff`, the list of `applied` fixes (rule id, line, description), `skipped` and the number of findings `remaining`. Python only; other languages get a 400.
+
+Errors always come back as JSON: `{"error": "..."}` with status 400 (bad input), 413 (too large), 404, 405, 429 (rate limited) or 500.
+
+`GET /health` returns `{"status": "ok"}` and is never rate limited.
+
+### Operations
+
+| Setting (environment variable) | Meaning | Default |
+|---|---|---|
+| `ANALYZE_RATE_LIMIT` | Limit for `POST /analyze` and `POST /fix` per client IP | `30 per minute;500 per day` |
+| `RATE_LIMIT_ENABLED` | `0` turns rate limiting off | on |
+| `RATELIMIT_STORAGE_URI` | Where counters are kept | `memory://` |
+| `TRUST_PROXY` | Number of reverse proxies in front of the app. Forwarded headers are believed only when this is set | `0` |
+| `LOG_LEVEL` | Log level | `INFO` |
+
+- Every response carries an `X-Request-ID` header.
+- Each request is logged as one JSON line. The submitted code is never logged, and unexpected errors log only the exception type.
+- With the in-memory store each gunicorn worker keeps its own counters, so the effective limit is the setting times the number of workers. Use a shared store (Redis) for an exact limit.
+- The trained models are loaded from `ml/model/` on first use. If the model file is missing or was built with a different scikit-learn version, the ML hint reports "N/A" and everything else keeps working.
 
 ---
 
-## Technologies Used
+## Running locally
 
-### Backend
-- Python
-- Flask
-
-### Machine Learning
-- Scikit-learn
-- TF-IDF Vectorization
-- Multinomial Naive Bayes
-
-### Frontend
-- HTML
-- CSS
-- JavaScript
-
-### Deployment
-- Render
-
----
-
-## Running the Project Locally
-
-### 1. Clone the repository
+Requires Python 3.12 or newer (the pinned numpy needs it).
 
 ```bash
 git clone https://github.com/khushi-solanki09/AI_code_Analyzer.git
 cd AI_code_Analyzer
-```
-
-### 2. Install dependencies
-
-```bash
 pip install -r requirements.txt
-```
-
-### 3. Start the application
-
-```bash
 python app.py
 ```
 
-### 4. Open in browser
+Open http://localhost:5000. Set `PORT` to use another port. Debug mode is off by default; turn it on for development only with `FLASK_DEBUG=1 python app.py`. For production use a WSGI server, for example `gunicorn app:app`.
+
+### Docker
 
 ```bash
-http://localhost:5000
+docker compose up --build        # http://localhost:8000
+```
+
+The image runs gunicorn as an unprivileged user and has a health check on `/health`. The CI workflow builds the image and smoke-tests the running container (`/health` and a real `/analyze` call) on every push.
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+ruff check .
+```
+
+The suite has 468 tests. Every rule has at least one test where it fires and one where it stays quiet, plus tests for the taint engine (including worst-case input), the metrics, the auto-fixer (every fix is verified), rule-file validation, the parsers' fallbacks, the endpoints, rate limiting, logging and the classifier's model card. GitHub Actions (`.github/workflows/ci.yml`) runs lint and tests on Python 3.12 and 3.13 and builds the Docker image.
+
+## Reproducing the experiments
+
+The app needs only `requirements.txt`. The research scripts need `requirements-experiments.txt` (LightGBM, PyTorch, gensim, pandas, pyarrow) and data that is not in the repo:
+
+| Step | Command | Needs |
+|---|---|---|
+| Build the corpus | `python -m ml.corpus.build` | internet (clones the repos) |
+| Corpus classifier check | `python -m ml.evaluate_corpus` | the corpus |
+| Independent datasets | `python -m ml.evaluate_independent`, `ml.evaluate_cvefixes`, `ml.evaluate_models` | files from Hugging Face in `ml/corpus/data/hf/` (see the docstring in `ml/evaluate_independent.py`) |
+| Retrain the shipped models | `python -m ml.train_classifier` | the same files |
+
+Datasets used: `lemon42-ai/Code_Vulnerability_Labeled_Dataset` (Apache-2.0, AI-written), `DetectVul/CVEFixes`, `DetectVul/devign`, `maddyrucos/code_vulnerability_java`. Check each dataset page for its license before reuse.
+
+## Project layout
+
+```
+app.py                     Flask app factory, validation, rate limiting, logging, JSON errors, /analyze and /fix
+ml/rules/rules.yaml        The 99 rules
+ml/rule_loader.py          Loads and validates the rules
+ml/bug_detector.py         Picks the engine for each rule and falls back to regex
+ml/python_ast.py           Python ast checks
+ml/taint.py                Taint analysis for Python
+ml/treesitter_engine.py    tree-sitter queries for JavaScript, Java, C++
+ml/sql_engine.py           sqlparse checks
+ml/text_checks.py          Line-based checks and fallbacks
+ml/preprocess.py           Splits code into code / strings / comments
+ml/complexity.py           Complexity estimator
+ml/code_metrics.py         Cyclomatic, cognitive, Halstead, maintainability index
+ml/autofix.py              Verified automatic fixes
+ml/classifier.py           Loads the saved per-language models; the 151-sample reference set
+ml/train_classifier.py     Trains the shipped models, writes ml/model/
+ml/model/                  classifier.joblib and model_card.json
+ml/corpus/                 Corpus builder, repo list with licenses
+ml/evaluate_*.py           Experiments (results in ml/metrics_*.json)
+ml/hybrid_features.py      Analyzer-derived features used in the model comparison
+static/, templates/        Web interface
+tests/                     pytest suite
+Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 ```
 
 ---
 
-## Future Improvements
+## Known limitations
 
-- AST-based code analysis
-- Deep Learning-powered recommendations
-- Additional language support
-- GitHub integration
-- Real-time collaborative review
+- Rules that run on tree-sitter or `ast` are structural, but the regex fallbacks (used when code does not parse) can still miss problems or raise false alarms.
+- Taint analysis covers Python only. JavaScript, Java and C++ get single-statement security patterns, not data-flow analysis.
+- On real CVE code the rules catch few vulnerabilities (about 6.5% on the sample tested). They are best at textbook patterns.
+- The ML hint is modest on real code (about 77% Python, 62% C/C++) and unverified on real JavaScript and Java.
+- Only 3 of the 9 SQL rules are parser-based; SQL parsing in sqlparse is shallow.
+- The non-Python complexity scanner is a heuristic.
+- Auto-fix covers 17 fix types, Python only.
+- Rate limiting is per process unless a shared store is configured.
 
----
+## Planned improvements
+
+- Optional LLM-assisted explanations and fix proposals, grounded in CWE/OWASP text and checked by the analyzer, with an evaluation set (the app will keep working without an API key)
+- A pretrained code model (for example CodeBERT) for the vulnerability hint, once weights can be downloaded
+- Real labeled data for JavaScript and Java
+- GitHub pull-request integration, persistent storage and authentication
 
 ## Author
 

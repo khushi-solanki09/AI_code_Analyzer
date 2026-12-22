@@ -1,0 +1,189 @@
+{
+  "label_meaning": "Needs Improvement = our analyzer reports at least one finding; Good Code = it reports none",
+  "corpus_snippets": 9832,
+  "per_language_counts": {
+    "python": {
+      "good": 2491,
+      "needs_improvement": 578
+    },
+    "javascript": {
+      "good": 648,
+      "needs_improvement": 347
+    },
+    "java": {
+      "good": 3786,
+      "needs_improvement": 382
+    },
+    "cpp": {
+      "good": 1575,
+      "needs_improvement": 25
+    }
+  },
+  "balanced_subset": 2472,
+  "tests": {
+    "leave_repos_out_cv": {
+      "text_tfidf_naive_bayes": {
+        "overall": {
+          "balanced_accuracy": 63.1,
+          "needs_improvement": {
+            "precision": 74.6,
+            "recall": 35.5,
+            "f1": 48.1
+          },
+          "good_code": {
+            "precision": 64.8,
+            "recall": 90.7,
+            "f1": 75.6
+          }
+        },
+        "cpp": {
+          "balanced_accuracy": 50.9,
+          "needs_improvement": {
+            "precision": 11.1,
+            "recall": 4.0,
+            "f1": 5.9
+          },
+          "good_code": {
+            "precision": 93.4,
+            "recall": 97.7,
+            "f1": 95.5
+          }
+        },
+        "java": {
+          "balanced_accuracy": 85.1,
+          "needs_improvement": {
+            "precision": 84.7,
+            "recall": 85.7,
+            "f1": 85.2
+          },
+          "good_code": {
+            "precision": 85.5,
+            "recall": 84.6,
+            "f1": 85.1
+          }
+        },
+        "javascript": {
+          "balanced_accuracy": 48.3,
+          "needs_improvement": {
+            "precision": 38.9,
+            "recall": 6.1,
+            "f1": 10.5
+          },
+          "good_code": {
+            "precision": 49.3,
+            "recall": 90.6,
+            "f1": 63.8
+          }
+        },
+        "python": {
+          "balanced_accuracy": 53.4,
+          "needs_improvement": {
+            "precision": 62.8,
+            "recall": 16.9,
+            "f1": 26.6
+          },
+          "good_code": {
+            "precision": 52.0,
+            "recall": 90.0,
+            "f1": 65.9
+          }
+        }
+      },
+      "baseline_length_only": {
+        "overall": {
+          "balanced_accuracy": 65.9,
+          "needs_improvement": {
+            "precision": 63.3,
+            "recall": 57.1,
+            "f1": 60.0
+          },
+          "good_code": {
+            "precision": 69.4,
+            "recall": 74.6,
+            "f1": 71.9
+          }
+        },
+        "cpp": {
+          "balanced_accuracy": 72.0,
+          "needs_improvement": {
+            "precision": 16.8,
+            "recall": 68.0,
+            "f1": 27.0
+          },
+          "good_code": {
+            "precision": 97.1,
+            "recall": 76.0,
+            "f1": 85.3
+          }
+        },
+        "java": {
+          "balanced_accuracy": 76.9,
+          "needs_improvement": {
+            "precision": 79.9,
+            "recall": 71.7,
+            "f1": 75.6
+          },
+          "good_code": {
+            "precision": 74.4,
+            "recall": 82.0,
+            "f1": 78.0
+          }
+        },
+        "javascript": {
+          "balanced_accuracy": 54.6,
+          "needs_improvement": {
+            "precision": 56.9,
+            "recall": 36.9,
+            "f1": 44.8
+          },
+          "good_code": {
+            "precision": 53.6,
+            "recall": 72.3,
+            "f1": 61.6
+          }
+        },
+        "python": {
+          "balanced_accuracy": 65.0,
+          "needs_improvement": {
+            "precision": 66.1,
+            "recall": 61.7,
+            "f1": 63.8
+          },
+          "good_code": {
+            "precision": 64.1,
+            "recall": 68.3,
+            "f1": 66.1
+          }
+        }
+      }
+    },
+    "train_on_corpus_test_on_hand_written_151": {
+      "text_tfidf_naive_bayes": {
+        "balanced_accuracy": 67.3,
+        "needs_improvement": {
+          "precision": 66.7,
+          "recall": 54.0,
+          "f1": 59.6
+        },
+        "good_code": {
+          "precision": 71.0,
+          "recall": 80.7,
+          "f1": 75.5
+        }
+      },
+      "baseline_length_only": {
+        "balanced_accuracy": 49.4,
+        "needs_improvement": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "good_code": {
+          "precision": 58.0,
+          "recall": 98.9,
+          "f1": 73.1
+        }
+      }
+    }
+  }
+}

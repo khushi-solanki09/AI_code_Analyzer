@@ -68,7 +68,7 @@ let currentTab = "overview";
 // ---- TYPING EFFECT ----
 (function () {
   const phrases = [
-    "instant AI analysis",
+    "instant code analysis",
     "real-time bug detection",
     "complexity breakdown",
     "security scanning",
@@ -217,6 +217,7 @@ async function analyzeCode() {
       })
     });
     lastData = await response.json();
+    lastFix = null;
     showTab(currentTab);
   } catch (error) {
     resultBody.innerHTML = `<div class="rcard"><p class="c-red">Error: ${error.message}</p></div>`;
@@ -270,7 +271,7 @@ function showTab(tabName) {
         <div class="mrow"><span class="mlabel">Functions</span><span class="mvalue">${d.complexity.function_count}</span></div>
         <div class="mrow"><span class="mlabel">Classes</span><span class="mvalue">${d.complexity.class_count}</span></div>
         <div class="mrow"><span class="mlabel">Bugs Found</span><span class="mvalue c-red">${d.bug_summary.total}</span></div>
-        <div class="mrow"><span class="mlabel">ML Classification</span><span class="mvalue" style="color:${d.classification.quality==='Good Code'?'#34d399':'#f87171'}">${d.classification.quality}</span></div>
+        <div class="mrow"><span class="mlabel">ML vulnerability hint</span><span class="mvalue" style="color:${verdictColor(d.classification.verdict)}">${escapeHtml(d.classification.verdict)}</span></div>
       </div>
       <div class="rcard" style="animation-delay:0.05s">
         <div class="rcard-title c-purple">Quality Score</div>
@@ -296,16 +297,18 @@ function showTab(tabName) {
       <div class="mrow"><span class="mlabel">Medium</span><span class="mvalue c-yellow">${d.bug_summary.medium}</span></div>
       <div class="mrow"><span class="mlabel">Low</span><span class="mvalue c-green">${d.bug_summary.low}</span></div>
     </div>`;
+    html += autoFixCard();
     bugs.forEach((bug, i) => {
       const bc = bug.severity === "HIGH" ? "badge-high" : bug.severity === "MEDIUM" ? "badge-medium" : "badge-low";
       html += `<div class="rcard" style="animation-delay:${(i+1)*0.05}s">
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px">
           <span class="badge ${bc}">${bug.severity}</span>
           <span class="bug-meta">Line ${bug.line} — ${bug.category}</span>
+          ${standardsTags(bug)}
         </div>
-        <p class="bug-msg">${bug.message}</p>
+        <p class="bug-msg">${escapeHtml(bug.message)}</p>
         <code class="bug-code">${escapeHtml(bug.code)}</code>
-        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${bug.fix}</p>` : ''}
+        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
       </div>`;
     });
     resultBody.innerHTML = html;
@@ -330,7 +333,8 @@ function showTab(tabName) {
         <div class="mrow"><span class="mlabel">Comment Lines</span><span class="mvalue">${c.comment_lines}</span></div>
         <div class="mrow"><span class="mlabel">Functions</span><span class="mvalue">${c.function_count}</span></div>
         <div class="mrow"><span class="mlabel">Classes</span><span class="mvalue">${c.class_count}</span></div>
-      </div>`;
+      </div>
+      ${standardMetricsCard(c)}`;
 
   } else if (tabName === "security") {
     const secBugs = d.bugs.filter(b => b.category === "Security");
@@ -344,33 +348,36 @@ function showTab(tabName) {
         <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;flex-wrap:wrap">
           <span class="badge badge-high">SECURITY</span>
           <span class="bug-meta">Line ${bug.line}</span>
+          ${standardsTags(bug)}
         </div>
-        <p class="bug-msg">${bug.message}</p>
+        <p class="bug-msg">${escapeHtml(bug.message)}</p>
         <code class="bug-code">${escapeHtml(bug.code)}</code>
-        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${bug.fix}</p>` : ''}
+        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
       </div>`;
     });
     resultBody.innerHTML = html;
 
   } else if (tabName === "classifier") {
     const cl = d.classification;
-    const isGood = cl.quality === "Good Code";
-    const mainColor = isGood ? "#34d399" : "#f87171";
-    const score = cl.score;
+    const mainColor = verdictColor(cl.verdict);
+    const icon = cl.verdict === "Likely Safe" ? "✓" : (cl.verdict === "N/A" ? "–" : "⚠");
+    const trust = cl.expected_accuracy == null ? "n/a" : `${cl.expected_accuracy}% (balanced accuracy on held-out data)`;
     resultBody.innerHTML = `
       <div class="rcard" style="animation-delay:0s">
-        <div class="rcard-title c-purple">ML Classifier Result</div>
+        <div class="rcard-title c-purple">ML Vulnerability Hint</div>
         <div style="text-align:center;padding:12px 0 6px">
-          <div style="font-size:36px;font-weight:700;font-family:var(--mono);color:${mainColor};margin-bottom:4px">${isGood ? "✓" : "⚠"}</div>
-          <div style="font-size:20px;font-weight:700;color:${mainColor}">${cl.quality}</div>
+          <div style="font-size:36px;font-weight:700;font-family:var(--mono);color:${mainColor};margin-bottom:4px">${icon}</div>
+          <div style="font-size:20px;font-weight:700;color:${mainColor}">${escapeHtml(cl.verdict)}</div>
         </div>
         <div class="mrow"><span class="mlabel">Confidence</span><span class="mvalue">${cl.confidence}%</span></div>
-        <div class="mrow"><span class="mlabel">Good Code Score</span><span class="mvalue c-green">${score}%</span></div>
+        <div class="mrow"><span class="mlabel">Vulnerability risk</span><span class="mvalue c-red">${cl.risk_score}%</span></div>
+        <div class="mrow"><span class="mlabel">How far to trust it</span><span class="mvalue">${trust}</span></div>
         <div class="pbar-wrap" style="margin-top:10px">
-          <div class="pbar-fill" style="width:${score}%;background:linear-gradient(90deg,${mainColor},#8b5cf6)"></div>
+          <div class="pbar-fill" style="width:${cl.risk_score}%;background:linear-gradient(90deg,#34d399,${mainColor})"></div>
         </div>
-        <p style="margin-top:12px;font-size:10px;color:var(--text-dim);text-align:center">
-          Model: Naive Bayes + TF-IDF · Trained on 150+ code samples
+        <p style="margin-top:12px;font-size:11px;color:var(--text-dim);text-align:center">${escapeHtml(cl.note || "")}</p>
+        <p style="margin-top:6px;font-size:10px;color:var(--text-dim);text-align:center">
+          Model: character n-gram TF-IDF + logistic regression, one per language, trained on independent vulnerability datasets. The rules and taint analysis remain the main detectors.
         </p>
       </div>`;
   }
@@ -439,11 +446,11 @@ function sendChat() {
       let reply = `<b>${bugs.length} issue(s) detected:</b> ${d.bug_summary.high} High &nbsp; ${d.bug_summary.medium} Medium &nbsp; ${d.bug_summary.low} Low<br><br>`;
       if (highBugs.length > 0) {
         reply += "<b>Fix these first (HIGH priority):</b><br>";
-        highBugs.slice(0, 2).forEach(b => { reply += `• Line ${b.line}: ${b.message}<br>`; });
+        highBugs.slice(0, 2).forEach(b => { reply += `• Line ${b.line}: ${escapeHtml(b.message)}<br>`; });
       }
       if (medBugs.length > 0) {
         reply += "<br><b>Medium priority:</b><br>";
-        medBugs.slice(0, 2).forEach(b => { reply += `• Line ${b.line}: ${b.message}<br>`; });
+        medBugs.slice(0, 2).forEach(b => { reply += `• Line ${b.line}: ${escapeHtml(b.message)}<br>`; });
       }
       reply += "<br>Visit the <b>Bugs tab</b> for full details.";
       addBubble(reply, "ai");
@@ -468,10 +475,10 @@ function sendChat() {
   } else if (q.includes("security") || q.includes("safe") || q.includes("secure") || q.includes("vulnerable") || q.includes("password") || q.includes("hack")) {
     const secBugs = bugs.filter(b => b.category === "Security");
     if (secBugs.length === 0) {
-      addBubble("<b>Security scan passed!</b> No security issues found. No hardcoded passwords, no <code>eval()</code>, no <code>exec()</code> detected. Your code looks safe!", "ai");
+      addBubble("<b>No security rules were triggered.</b> This is pattern matching, not a full security audit, so it cannot prove the code is safe.", "ai");
     } else {
       let reply = `<b>${secBugs.length} security issue(s) found — these must be fixed:</b><br><br>`;
-      secBugs.forEach(b => { reply += `Line ${b.line}: ${b.message}<br>`; });
+      secBugs.forEach(b => { reply += `Line ${b.line}: ${escapeHtml(b.message)}<br>`; });
       reply += "<br><b>General security tips:</b><br>• Never store passwords in source code — use environment variables or a <code>.env</code> file<br>• Avoid <code>eval()</code> and <code>exec()</code> — they open the door to code injection attacks<br>• Avoid <code>import *</code> — always use specific imports";
       addBubble(reply, "ai");
     }
@@ -479,11 +486,11 @@ function sendChat() {
   // QUALITY / SCORE
   } else if (q.includes("quality") || q.includes("score") || q.includes("rating") || q.includes("marks") || q.includes("grade") || q.includes("good") || q.includes("bad")) {
     const grade = qs >= 80 ? "A — Excellent!" : qs >= 60 ? "B — Good, needs a bit more polish" : qs >= 40 ? "C — Average, several improvements required" : "D — Needs significant work";
-    addBubble(`<b>Code Quality Report:</b><br><br>Quality Score: <b>${qs}/100</b><br>Grade: <b>${grade}</b><br>ML Classification: <b>${d.classification.quality}</b> (${d.classification.confidence}% confidence)<br><br>${qs < 60 ? "Try asking me <i>'how to improve'</i> for detailed, actionable suggestions!" : "Looking great! A few more refinements and it will be excellent."}`, "ai");
+    addBubble(`<b>Code Quality Report:</b><br><br>Quality Score: <b>${qs}/100</b><br>Grade: <b>${grade}</b><br>ML vulnerability hint: <b>${escapeHtml(d.classification.verdict)}</b> (${d.classification.confidence}% confidence)<br><br>${qs < 60 ? "Try asking me <i>'how to improve'</i> for detailed, actionable suggestions!" : "Looking great! A few more refinements and it will be excellent."}`, "ai");
 
   // EXPLAIN CODE
   } else if (q.includes("explain") || q.includes("what does") || q.includes("describe") || q.includes("overview") || q.includes("summary")) {
-    addBubble(`<b>Code Overview:</b><br><br>${c.total_lines} total lines<br>${c.function_count} function(s) defined<br>${c.class_count} class(es) found<br>Time complexity: ${c.time_complexity}<br>${bugs.length} potential issue(s) detected<br><br>Code is ${d.classification.quality === "Good Code" ? "generally clean and readable" : "in need of some improvements — check the Bugs tab"}`, "ai");
+    addBubble(`<b>Code Overview:</b><br><br>${c.total_lines} total lines<br>${c.function_count} function(s) defined<br>${c.class_count} class(es) found<br>Time complexity: ${c.time_complexity}<br>${bugs.length} potential issue(s) detected<br><br>Code is ${d.classification.verdict === "Likely Vulnerable" ? "flagged by the ML hint as resembling vulnerable code: check the Security findings" : "not flagged by the ML hint (it is only a hint: check the Bugs tab too)"}`, "ai");
 
   // FUNCTIONS / CLASSES
   } else if (q.includes("function") || q.includes("def") || q.includes("method") || q.includes("class") || q.includes("structure")) {
@@ -495,8 +502,8 @@ function sendChat() {
     addBubble(reply, "ai");
 
   // HELLO
-  } else if (q.includes("hi") || q.includes("hello") || q.includes("hey")) {
-    addBubble("Hi! I'm your Code Analysis Assistant. Your code has been analyzed. You can ask me:<br><br>• <b>'How do I optimize my code?'</b><br>• <b>'What bugs were found?'</b><br>• <b>'Is my code secure?'</b><br>• <b>'What is my quality score?'</b><br>• <b>'Explain my code'</b>", "ai");
+  } else if (/\b(hi|hello|hey)\b/.test(q)) {
+    addBubble("Hi! I answer questions about your analysis results (rule-based, not an AI model). You can ask me:<br><br>• <b>'How do I optimize my code?'</b><br>• <b>'What bugs were found?'</b><br>• <b>'Is my code secure?'</b><br>• <b>'What is my quality score?'</b><br>• <b>'Explain my code'</b>", "ai");
 
   // DEFAULT
   } else {
@@ -506,7 +513,7 @@ function sendChat() {
     if (c.comment_lines === 0) tips.push("add comments");
     if (c.function_count === 0) tips.push("use functions");
 
-    addBubble(`Here is a quick summary of your code:<br><br>Score: <b>${qs}/100</b> &nbsp;|&nbsp; Bugs: <b>${bugs.length}</b> &nbsp;|&nbsp; ML: <b>${d.classification.quality}</b><br><br>${tips.length > 0 ? "Recommended actions: " + tips.join(", ") + "." : "Code looks clean overall!"}<br><br>Try asking: <i>'how to optimize'</i>, <i>'what bugs'</i>, <i>'security check'</i>, or <i>'explain my code'</i>`, "ai");
+    addBubble(`Here is a quick summary of your code:<br><br>Score: <b>${qs}/100</b> &nbsp;|&nbsp; Bugs: <b>${bugs.length}</b> &nbsp;|&nbsp; ML hint: <b>${escapeHtml(d.classification.verdict)}</b><br><br>${tips.length > 0 ? "Recommended actions: " + tips.join(", ") + "." : "Code looks clean overall!"}<br><br>Try asking: <i>'how to optimize'</i>, <i>'what bugs'</i>, <i>'security check'</i>, or <i>'explain my code'</i>`, "ai");
   }
 }
 
@@ -519,6 +526,112 @@ function addBubble(text, type) {
     <div class="bubble-content">${text}</div>`;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+}
+
+// CWE and OWASP labels on a finding (only security rules have them)
+function standardsTags(bug) {
+  const tag = (t) => `<span class="bug-meta" style="border:1px solid rgba(148,163,184,0.4);border-radius:4px;padding:0 5px">${escapeHtml(t)}</span>`;
+  return (bug.cwe ? tag(bug.cwe) : "") + (bug.owasp ? tag("OWASP " + bug.owasp) : "");
+}
+
+function standardMetricsCard(c) {
+  if (c.cyclomatic === null || c.cyclomatic === undefined) {
+    return `<div class="rcard"><div class="rcard-title c-purple">Standard Metrics</div>
+      <p class="bug-msg">Not available: the code does not parse, or the language has no functions to measure.</p></div>`;
+  }
+  const rank = c.maintainability_rank ? ` (${escapeHtml(c.maintainability_rank)})` : "";
+  const mi = c.maintainability_index === null ? "n/a" : c.maintainability_index + rank;
+  const spots = (c.hotspots || []).map(h =>
+    `<div class="mrow"><span class="mlabel">${escapeHtml(h.name)}() line ${h.line}</span><span class="mvalue">cyclomatic ${h.cyclomatic} · cognitive ${h.cognitive}</span></div>`).join("");
+  return `<div class="rcard"><div class="rcard-title c-purple">Standard Metrics</div>
+    <div class="mrow"><span class="mlabel">Cyclomatic (whole file)</span><span class="mvalue">${c.cyclomatic}</span></div>
+    <div class="mrow"><span class="mlabel">Worst function cyclomatic</span><span class="mvalue">${c.max_function_cyclomatic}</span></div>
+    <div class="mrow"><span class="mlabel">Cognitive (sum of functions)</span><span class="mvalue">${c.cognitive}</span></div>
+    <div class="mrow"><span class="mlabel">Worst function cognitive</span><span class="mvalue">${c.max_function_cognitive}</span></div>
+    <div class="mrow"><span class="mlabel">Maintainability index</span><span class="mvalue">${mi}</span></div>
+    ${spots ? `<div class="rcard-title c-cyan" style="margin-top:10px">Hardest functions to read</div>${spots}` : ""}
+  </div>`;
+}
+
+function verdictColor(v) {
+  return v === "Likely Safe" ? "#34d399" : (v === "N/A" ? "#7e93ad" : "#f87171");
+}
+
+let lastFix = null;
+let fixBusy = false;
+
+function renderDiff(diff) {
+  return diff.split("\n").map(line => {
+    let cls = "diff-ctx";
+    if (line.startsWith("+++") || line.startsWith("---")) cls = "diff-file";
+    else if (line.startsWith("@@")) cls = "diff-hunk";
+    else if (line.startsWith("+")) cls = "diff-add";
+    else if (line.startsWith("-")) cls = "diff-del";
+    return `<span class="${cls}">${escapeHtml(line) || " "}</span>`;
+  }).join("\n");
+}
+
+function autoFixCard() {
+  if (selectedLanguage !== "Python") {
+    return `<div class="rcard"><div class="rcard-title c-green">Auto-fix</div>
+      <p class="bug-msg">Auto-fix is available for Python only.</p></div>`;
+  }
+  let body = "";
+  if (fixBusy) {
+    body = `<p class="bug-msg">Fixing...</p>`;
+  } else if (!lastFix) {
+    body = `<p class="bug-msg">Safe fixes are applied one at a time and each is re-checked, so the result still parses and never adds new high-severity findings.</p>
+      <button class="fix-btn" onclick="runAutoFix()">Auto-fix my code</button>`;
+  } else if (lastFix.error) {
+    body = `<p class="bug-msg c-red">${escapeHtml(lastFix.error)}</p>
+      <button class="fix-btn" onclick="runAutoFix()">Try again</button>`;
+  } else if (!lastFix.applied || lastFix.applied.length === 0) {
+    body = `<p class="bug-msg">Nothing could be fixed automatically. ${lastFix.remaining || 0} finding(s) need a manual fix.</p>`;
+  } else {
+    const items = lastFix.applied.map(a =>
+      `<div class="mrow"><span class="mlabel">Line ${a.line} (rule ${a.rule_id})</span><span class="mvalue fix-desc">${escapeHtml(a.description)}</span></div>`).join("");
+    body = `<p class="bug-msg">${lastFix.applied.length} fix(es) applied, ${lastFix.remaining} finding(s) left for you.</p>
+      ${items}
+      <pre class="diff-box">${renderDiff(lastFix.diff || "")}</pre>
+      <div class="fix-actions">
+        <button class="fix-btn" onclick="applyFixToEditor()">Apply to editor</button>
+        <button class="fix-btn fix-btn-alt" onclick="copyFixedCode()">Copy fixed code</button>
+      </div>`;
+  }
+  return `<div class="rcard" id="autoFixCard"><div class="rcard-title c-green">Auto-fix</div>${body}</div>`;
+}
+
+async function runAutoFix() {
+  const code = codeInput.value;
+  if (!code.trim() || fixBusy) return;
+  fixBusy = true; showTab("bugs");
+  try {
+    const r = await fetch("/fix", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language: selectedLanguage })
+    });
+    const data = await r.json();
+    lastFix = r.ok ? data : { error: data.error || "Auto-fix failed." };
+  } catch (e) {
+    lastFix = { error: "Could not reach the server." };
+  }
+  fixBusy = false; showTab("bugs");
+}
+
+function applyFixToEditor() {
+  if (!lastFix || !lastFix.fixed_code) return;
+  codeInput.value = lastFix.fixed_code;
+  updateLineNums();
+  lastFix = null;
+  flash("Fixed code applied. Click Analyze Code to re-check it.");
+}
+
+function copyFixedCode() {
+  if (!lastFix || !lastFix.fixed_code) return;
+  const done = () => flash("Fixed code copied.");
+  if (navigator.clipboard) navigator.clipboard.writeText(lastFix.fixed_code).then(done, () => flash("Copy failed."));
+  else flash("Copy is not supported in this browser.");
 }
 
 function escapeHtml(s) {

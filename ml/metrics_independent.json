@@ -1,0 +1,654 @@
+{
+  "note": "synthetic set = AI-written code; devign = real C; java_small = provenance unknown",
+  "classifier": {
+    "synthetic_python": {
+      "train": 595,
+      "test": 199,
+      "vulnerable_share_test_pct": 47.7,
+      "strict_test_size": 84,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 82.5,
+            "needs_improvement": {
+              "precision": 79.4,
+              "recall": 85.3,
+              "f1": 82.2
+            },
+            "good_code": {
+              "precision": 85.6,
+              "recall": 79.8,
+              "f1": 82.6
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 85.5,
+            "needs_improvement": {
+              "precision": 76.2,
+              "recall": 91.4,
+              "f1": 83.1
+            },
+            "good_code": {
+              "precision": 92.9,
+              "recall": 79.6,
+              "f1": 85.7
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 87.3,
+            "needs_improvement": {
+              "precision": 89.8,
+              "recall": 83.2,
+              "f1": 86.3
+            },
+            "good_code": {
+              "precision": 85.6,
+              "recall": 91.3,
+              "f1": 88.4
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 88.8,
+            "needs_improvement": {
+              "precision": 88.2,
+              "recall": 85.7,
+              "f1": 87.0
+            },
+            "good_code": {
+              "precision": 90.0,
+              "recall": 91.8,
+              "f1": 90.9
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 76.9,
+            "needs_improvement": {
+              "precision": 70.0,
+              "recall": 88.4,
+              "f1": 78.1
+            },
+            "good_code": {
+              "precision": 86.1,
+              "recall": 65.4,
+              "f1": 74.3
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 79.0,
+            "needs_improvement": {
+              "precision": 67.4,
+              "recall": 88.6,
+              "f1": 76.5
+            },
+            "good_code": {
+              "precision": 89.5,
+              "recall": 69.4,
+              "f1": 78.2
+            }
+          }
+        }
+      }
+    },
+    "synthetic_javascript": {
+      "train": 591,
+      "test": 197,
+      "vulnerable_share_test_pct": 47.2,
+      "strict_test_size": 89,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 79.8,
+            "needs_improvement": {
+              "precision": 76.8,
+              "recall": 81.7,
+              "f1": 79.2
+            },
+            "good_code": {
+              "precision": 82.7,
+              "recall": 77.9,
+              "f1": 80.2
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 76.5,
+            "needs_improvement": {
+              "precision": 68.6,
+              "recall": 72.7,
+              "f1": 70.6
+            },
+            "good_code": {
+              "precision": 83.3,
+              "recall": 80.4,
+              "f1": 81.8
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 83.8,
+            "needs_improvement": {
+              "precision": 82.1,
+              "recall": 83.9,
+              "f1": 83.0
+            },
+            "good_code": {
+              "precision": 85.3,
+              "recall": 83.7,
+              "f1": 84.5
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 80.7,
+            "needs_improvement": {
+              "precision": 75.8,
+              "recall": 75.8,
+              "f1": 75.8
+            },
+            "good_code": {
+              "precision": 85.7,
+              "recall": 85.7,
+              "f1": 85.7
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 64.2,
+            "needs_improvement": {
+              "precision": 60.4,
+              "recall": 68.8,
+              "f1": 64.3
+            },
+            "good_code": {
+              "precision": 68.1,
+              "recall": 59.6,
+              "f1": 63.6
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 62.4,
+            "needs_improvement": {
+              "precision": 50.0,
+              "recall": 60.6,
+              "f1": 54.8
+            },
+            "good_code": {
+              "precision": 73.5,
+              "recall": 64.3,
+              "f1": 68.6
+            }
+          }
+        }
+      }
+    },
+    "synthetic_java": {
+      "train": 601,
+      "test": 201,
+      "vulnerable_share_test_pct": 49.3,
+      "strict_test_size": 46,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 73.7,
+            "needs_improvement": {
+              "precision": 72.1,
+              "recall": 75.8,
+              "f1": 73.9
+            },
+            "good_code": {
+              "precision": 75.3,
+              "recall": 71.6,
+              "f1": 73.4
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 73.1,
+            "needs_improvement": {
+              "precision": 68.4,
+              "recall": 68.4,
+              "f1": 68.4
+            },
+            "good_code": {
+              "precision": 77.8,
+              "recall": 77.8,
+              "f1": 77.8
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 82.6,
+            "needs_improvement": {
+              "precision": 82.0,
+              "recall": 82.8,
+              "f1": 82.4
+            },
+            "good_code": {
+              "precision": 83.2,
+              "recall": 82.4,
+              "f1": 82.8
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 78.7,
+            "needs_improvement": {
+              "precision": 81.2,
+              "recall": 68.4,
+              "f1": 74.3
+            },
+            "good_code": {
+              "precision": 80.0,
+              "recall": 88.9,
+              "f1": 84.2
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 55.7,
+            "needs_improvement": {
+              "precision": 54.8,
+              "recall": 57.6,
+              "f1": 56.2
+            },
+            "good_code": {
+              "precision": 56.7,
+              "recall": 53.9,
+              "f1": 55.3
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 60.9,
+            "needs_improvement": {
+              "precision": 50.0,
+              "recall": 73.7,
+              "f1": 59.6
+            },
+            "good_code": {
+              "precision": 72.2,
+              "recall": 48.1,
+              "f1": 57.8
+            }
+          }
+        }
+      }
+    },
+    "synthetic_c++": {
+      "train": 570,
+      "test": 191,
+      "vulnerable_share_test_pct": 45.0,
+      "strict_test_size": 71,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 92.8,
+            "needs_improvement": {
+              "precision": 85.9,
+              "recall": 98.8,
+              "f1": 91.9
+            },
+            "good_code": {
+              "precision": 98.9,
+              "recall": 86.7,
+              "f1": 92.4
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 92.3,
+            "needs_improvement": {
+              "precision": 84.2,
+              "recall": 100.0,
+              "f1": 91.4
+            },
+            "good_code": {
+              "precision": 100.0,
+              "recall": 84.6,
+              "f1": 91.7
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 93.0,
+            "needs_improvement": {
+              "precision": 88.3,
+              "recall": 96.5,
+              "f1": 92.2
+            },
+            "good_code": {
+              "precision": 96.9,
+              "recall": 89.5,
+              "f1": 93.1
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 94.6,
+            "needs_improvement": {
+              "precision": 91.2,
+              "recall": 96.9,
+              "f1": 93.9
+            },
+            "good_code": {
+              "precision": 97.3,
+              "recall": 92.3,
+              "f1": 94.7
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 84.7,
+            "needs_improvement": {
+              "precision": 79.2,
+              "recall": 88.4,
+              "f1": 83.5
+            },
+            "good_code": {
+              "precision": 89.5,
+              "recall": 81.0,
+              "f1": 85.0
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 79.1,
+            "needs_improvement": {
+              "precision": 74.3,
+              "recall": 81.2,
+              "f1": 77.6
+            },
+            "good_code": {
+              "precision": 83.3,
+              "recall": 76.9,
+              "f1": 80.0
+            }
+          }
+        }
+      }
+    },
+    "devign_c": {
+      "train": 21808,
+      "test": 2728,
+      "vulnerable_share_test_pct": 46.0,
+      "strict_test_size": 1406,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 58.6,
+            "needs_improvement": {
+              "precision": 55.5,
+              "recall": 54.0,
+              "f1": 54.7
+            },
+            "good_code": {
+              "precision": 61.7,
+              "recall": 63.2,
+              "f1": 62.4
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 59.4,
+            "needs_improvement": {
+              "precision": 57.4,
+              "recall": 54.0,
+              "f1": 55.6
+            },
+            "good_code": {
+              "precision": 61.5,
+              "recall": 64.8,
+              "f1": 63.2
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 64.3,
+            "needs_improvement": {
+              "precision": 60.1,
+              "recall": 65.6,
+              "f1": 62.7
+            },
+            "good_code": {
+              "precision": 68.3,
+              "recall": 63.0,
+              "f1": 65.5
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 67.5,
+            "needs_improvement": {
+              "precision": 65.2,
+              "recall": 66.1,
+              "f1": 65.7
+            },
+            "good_code": {
+              "precision": 69.8,
+              "recall": 69.0,
+              "f1": 69.4
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 51.0,
+            "needs_improvement": {
+              "precision": 47.8,
+              "recall": 27.8,
+              "f1": 35.2
+            },
+            "good_code": {
+              "precision": 54.7,
+              "recall": 74.2,
+              "f1": 63.0
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 51.1,
+            "needs_improvement": {
+              "precision": 49.5,
+              "recall": 21.6,
+              "f1": 30.1
+            },
+            "good_code": {
+              "precision": 53.9,
+              "recall": 80.6,
+              "f1": 64.6
+            }
+          }
+        }
+      }
+    },
+    "java_small": {
+      "train": 694,
+      "test": 232,
+      "vulnerable_share_test_pct": 53.4,
+      "strict_test_size": 68,
+      "models": {
+        "tfidf_naive_bayes": {
+          "all_test": {
+            "balanced_accuracy": 72.3,
+            "needs_improvement": {
+              "precision": 74.6,
+              "recall": 73.4,
+              "f1": 74.0
+            },
+            "good_code": {
+              "precision": 70.0,
+              "recall": 71.3,
+              "f1": 70.6
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 71.8,
+            "needs_improvement": {
+              "precision": 75.7,
+              "recall": 73.7,
+              "f1": 74.7
+            },
+            "good_code": {
+              "precision": 67.7,
+              "recall": 70.0,
+              "f1": 68.9
+            }
+          }
+        },
+        "char_tfidf_logreg": {
+          "all_test": {
+            "balanced_accuracy": 82.8,
+            "needs_improvement": {
+              "precision": 81.5,
+              "recall": 88.7,
+              "f1": 84.9
+            },
+            "good_code": {
+              "precision": 85.6,
+              "recall": 76.9,
+              "f1": 81.0
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 80.1,
+            "needs_improvement": {
+              "precision": 80.5,
+              "recall": 86.8,
+              "f1": 83.5
+            },
+            "good_code": {
+              "precision": 81.5,
+              "recall": 73.3,
+              "f1": 77.2
+            }
+          }
+        },
+        "length_only": {
+          "all_test": {
+            "balanced_accuracy": 63.9,
+            "needs_improvement": {
+              "precision": 67.2,
+              "recall": 62.9,
+              "f1": 65.0
+            },
+            "good_code": {
+              "precision": 60.3,
+              "recall": 64.8,
+              "f1": 62.5
+            }
+          },
+          "strict": {
+            "balanced_accuracy": 64.8,
+            "needs_improvement": {
+              "precision": 67.4,
+              "recall": 76.3,
+              "f1": 71.6
+            },
+            "good_code": {
+              "precision": 64.0,
+              "recall": 53.3,
+              "f1": 58.2
+            }
+          }
+        }
+      }
+    }
+  },
+  "rule_engine_on_synthetic": {
+    "python": {
+      "vulnerable_samples": 380,
+      "safe_samples": 414,
+      "security_rule_fires_on_vulnerable_pct": 80.3,
+      "security_rule_fires_on_safe_pct": 69.1,
+      "right_cwe_named_pct_of_vulnerable": 50.8
+    },
+    "javascript": {
+      "vulnerable_samples": 371,
+      "safe_samples": 417,
+      "security_rule_fires_on_vulnerable_pct": 46.1,
+      "security_rule_fires_on_safe_pct": 15.6,
+      "right_cwe_named_pct_of_vulnerable": 19.9
+    },
+    "java": {
+      "vulnerable_samples": 396,
+      "safe_samples": 406,
+      "security_rule_fires_on_vulnerable_pct": 38.6,
+      "security_rule_fires_on_safe_pct": 31.5,
+      "right_cwe_named_pct_of_vulnerable": 19.9
+    },
+    "c++": {
+      "vulnerable_samples": 342,
+      "safe_samples": 419,
+      "security_rule_fires_on_vulnerable_pct": 66.4,
+      "security_rule_fires_on_safe_pct": 14.1,
+      "right_cwe_named_pct_of_vulnerable": 61.1
+    }
+  },
+  "rule_engine_by_vulnerability": {
+    "Out-of-bounds Write": {
+      "n": 492,
+      "named_right": 209,
+      "named_right_pct": 42.5
+    },
+    "Improper Control of Generation of Code": {
+      "n": 290,
+      "named_right": 152,
+      "named_right_pct": 52.4
+    },
+    "Improper Input Validation": {
+      "n": 213,
+      "named_right": 20,
+      "named_right_pct": 9.4
+    },
+    "Deserialization of Untrusted Data": {
+      "n": 176,
+      "named_right": 118,
+      "named_right_pct": 67.0
+    },
+    "Cross-site Scripting": {
+      "n": 139,
+      "named_right": 18,
+      "named_right_pct": 12.9
+    },
+    "NULL Pointer Dereference": {
+      "n": 56,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "SQL Injection": {
+      "n": 50,
+      "named_right": 38,
+      "named_right_pct": 76.0
+    },
+    "Integer Overflow": {
+      "n": 27,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "Output Neutralization for Logs": {
+      "n": 19,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "XML External Entity": {
+      "n": 15,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "OS Command Injection": {
+      "n": 8,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "Path Traversal": {
+      "n": 2,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    },
+    "Open Redirect": {
+      "n": 2,
+      "named_right": 0,
+      "named_right_pct": 0.0
+    }
+  }
+}

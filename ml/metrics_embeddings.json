@@ -1,0 +1,408 @@
+{
+  "balanced_subset": 2472,
+  "pretrained_code_models": "not tested: Hugging Face is unreachable from this workspace",
+  "leave_repos_out_cv": {
+    "current_tfidf_naive_bayes": {
+      "overall": {
+        "balanced_accuracy": 63.1,
+        "needs_improvement": {
+          "precision": 74.6,
+          "recall": 35.5,
+          "f1": 48.1
+        },
+        "good_code": {
+          "precision": 64.8,
+          "recall": 90.7,
+          "f1": 75.6
+        }
+      },
+      "cpp": {
+        "balanced_accuracy": 50.9,
+        "needs_improvement": {
+          "precision": 11.1,
+          "recall": 4.0,
+          "f1": 5.9
+        },
+        "good_code": {
+          "precision": 93.4,
+          "recall": 97.7,
+          "f1": 95.5
+        }
+      },
+      "java": {
+        "balanced_accuracy": 85.1,
+        "needs_improvement": {
+          "precision": 84.7,
+          "recall": 85.7,
+          "f1": 85.2
+        },
+        "good_code": {
+          "precision": 85.5,
+          "recall": 84.6,
+          "f1": 85.1
+        }
+      },
+      "javascript": {
+        "balanced_accuracy": 48.3,
+        "needs_improvement": {
+          "precision": 38.9,
+          "recall": 6.1,
+          "f1": 10.5
+        },
+        "good_code": {
+          "precision": 49.3,
+          "recall": 90.6,
+          "f1": 63.8
+        }
+      },
+      "python": {
+        "balanced_accuracy": 53.4,
+        "needs_improvement": {
+          "precision": 62.8,
+          "recall": 16.9,
+          "f1": 26.6
+        },
+        "good_code": {
+          "precision": 52.0,
+          "recall": 90.0,
+          "f1": 65.9
+        }
+      }
+    },
+    "baseline_length_only": {
+      "overall": {
+        "balanced_accuracy": 65.9,
+        "needs_improvement": {
+          "precision": 63.3,
+          "recall": 57.1,
+          "f1": 60.0
+        },
+        "good_code": {
+          "precision": 69.4,
+          "recall": 74.6,
+          "f1": 71.9
+        }
+      },
+      "cpp": {
+        "balanced_accuracy": 72.0,
+        "needs_improvement": {
+          "precision": 16.8,
+          "recall": 68.0,
+          "f1": 27.0
+        },
+        "good_code": {
+          "precision": 97.1,
+          "recall": 76.0,
+          "f1": 85.3
+        }
+      },
+      "java": {
+        "balanced_accuracy": 76.9,
+        "needs_improvement": {
+          "precision": 79.9,
+          "recall": 71.7,
+          "f1": 75.6
+        },
+        "good_code": {
+          "precision": 74.4,
+          "recall": 82.0,
+          "f1": 78.0
+        }
+      },
+      "javascript": {
+        "balanced_accuracy": 54.6,
+        "needs_improvement": {
+          "precision": 56.9,
+          "recall": 36.9,
+          "f1": 44.8
+        },
+        "good_code": {
+          "precision": 53.6,
+          "recall": 72.3,
+          "f1": 61.6
+        }
+      },
+      "python": {
+        "balanced_accuracy": 65.0,
+        "needs_improvement": {
+          "precision": 66.1,
+          "recall": 61.7,
+          "f1": 63.8
+        },
+        "good_code": {
+          "precision": 64.1,
+          "recall": 68.3,
+          "f1": 66.1
+        }
+      }
+    },
+    "char_tfidf_logreg": {
+      "overall": {
+        "balanced_accuracy": 68.4,
+        "needs_improvement": {
+          "precision": 72.3,
+          "recall": 52.1,
+          "f1": 60.5
+        },
+        "good_code": {
+          "precision": 69.8,
+          "recall": 84.7,
+          "f1": 76.5
+        }
+      },
+      "cpp": {
+        "balanced_accuracy": 52.4,
+        "needs_improvement": {
+          "precision": 15.4,
+          "recall": 8.0,
+          "f1": 10.5
+        },
+        "good_code": {
+          "precision": 93.6,
+          "recall": 96.9,
+          "f1": 95.2
+        }
+      },
+      "java": {
+        "balanced_accuracy": 84.6,
+        "needs_improvement": {
+          "precision": 81.7,
+          "recall": 89.1,
+          "f1": 85.2
+        },
+        "good_code": {
+          "precision": 88.1,
+          "recall": 80.0,
+          "f1": 83.8
+        }
+      },
+      "javascript": {
+        "balanced_accuracy": 50.2,
+        "needs_improvement": {
+          "precision": 50.5,
+          "recall": 14.4,
+          "f1": 22.4
+        },
+        "good_code": {
+          "precision": 50.3,
+          "recall": 86.0,
+          "f1": 63.5
+        }
+      },
+      "python": {
+        "balanced_accuracy": 65.7,
+        "needs_improvement": {
+          "precision": 69.8,
+          "recall": 55.4,
+          "f1": 61.8
+        },
+        "good_code": {
+          "precision": 63.0,
+          "recall": 76.0,
+          "f1": 68.9
+        }
+      }
+    },
+    "lsa_200_logreg": {
+      "overall": {
+        "balanced_accuracy": 66.7,
+        "needs_improvement": {
+          "precision": 66.3,
+          "recall": 54.8,
+          "f1": 60.0
+        },
+        "good_code": {
+          "precision": 69.4,
+          "recall": 78.7,
+          "f1": 73.8
+        }
+      },
+      "cpp": {
+        "balanced_accuracy": 50.4,
+        "needs_improvement": {
+          "precision": 8.3,
+          "recall": 4.0,
+          "f1": 5.4
+        },
+        "good_code": {
+          "precision": 93.4,
+          "recall": 96.9,
+          "f1": 95.1
+        }
+      },
+      "java": {
+        "balanced_accuracy": 83.9,
+        "needs_improvement": {
+          "precision": 79.1,
+          "recall": 92.0,
+          "f1": 85.1
+        },
+        "good_code": {
+          "precision": 90.4,
+          "recall": 75.7,
+          "f1": 82.4
+        }
+      },
+      "javascript": {
+        "balanced_accuracy": 46.2,
+        "needs_improvement": {
+          "precision": 40.0,
+          "recall": 15.6,
+          "f1": 22.4
+        },
+        "good_code": {
+          "precision": 47.9,
+          "recall": 76.9,
+          "f1": 59.0
+        }
+      },
+      "python": {
+        "balanced_accuracy": 62.7,
+        "needs_improvement": {
+          "precision": 63.4,
+          "recall": 60.0,
+          "f1": 61.7
+        },
+        "good_code": {
+          "precision": 62.1,
+          "recall": 65.4,
+          "f1": 63.7
+        }
+      }
+    },
+    "fasttext_64_logreg": {
+      "overall": {
+        "balanced_accuracy": 52.4,
+        "needs_improvement": {
+          "precision": 46.2,
+          "recall": 44.1,
+          "f1": 45.2
+        },
+        "good_code": {
+          "precision": 58.7,
+          "recall": 60.7,
+          "f1": 59.7
+        }
+      },
+      "cpp": {
+        "balanced_accuracy": 54.0,
+        "needs_improvement": {
+          "precision": 9.7,
+          "recall": 24.0,
+          "f1": 13.8
+        },
+        "good_code": {
+          "precision": 93.9,
+          "recall": 84.0,
+          "f1": 88.7
+        }
+      },
+      "java": {
+        "balanced_accuracy": 49.4,
+        "needs_improvement": {
+          "precision": 49.4,
+          "recall": 43.4,
+          "f1": 46.2
+        },
+        "good_code": {
+          "precision": 49.5,
+          "recall": 55.4,
+          "f1": 52.3
+        }
+      },
+      "javascript": {
+        "balanced_accuracy": 44.4,
+        "needs_improvement": {
+          "precision": 42.4,
+          "recall": 32.3,
+          "f1": 36.7
+        },
+        "good_code": {
+          "precision": 45.7,
+          "recall": 56.6,
+          "f1": 50.6
+        }
+      },
+      "python": {
+        "balanced_accuracy": 52.4,
+        "needs_improvement": {
+          "precision": 52.2,
+          "recall": 58.0,
+          "f1": 54.9
+        },
+        "good_code": {
+          "precision": 52.7,
+          "recall": 46.9,
+          "f1": 49.6
+        }
+      }
+    }
+  },
+  "train_on_corpus_test_on_hand_written_151": {
+    "current_tfidf_naive_bayes": {
+      "balanced_accuracy": 67.3,
+      "needs_improvement": {
+        "precision": 66.7,
+        "recall": 54.0,
+        "f1": 59.6
+      },
+      "good_code": {
+        "precision": 71.0,
+        "recall": 80.7,
+        "f1": 75.5
+      }
+    },
+    "baseline_length_only": {
+      "balanced_accuracy": 49.4,
+      "needs_improvement": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "good_code": {
+        "precision": 58.0,
+        "recall": 98.9,
+        "f1": 73.1
+      }
+    },
+    "char_tfidf_logreg": {
+      "balanced_accuracy": 57.9,
+      "needs_improvement": {
+        "precision": 54.3,
+        "recall": 39.7,
+        "f1": 45.9
+      },
+      "good_code": {
+        "precision": 63.8,
+        "recall": 76.1,
+        "f1": 69.4
+      }
+    },
+    "lsa_200_logreg": {
+      "balanced_accuracy": 58.8,
+      "needs_improvement": {
+        "precision": 53.7,
+        "recall": 46.0,
+        "f1": 49.6
+      },
+      "good_code": {
+        "precision": 64.9,
+        "recall": 71.6,
+        "f1": 68.1
+      }
+    },
+    "fasttext_64_logreg": {
+      "balanced_accuracy": 52.6,
+      "needs_improvement": {
+        "precision": 44.2,
+        "recall": 54.0,
+        "f1": 48.6
+      },
+      "good_code": {
+        "precision": 60.8,
+        "recall": 51.1,
+        "f1": 55.6
+      }
+    }
+  }
+}
