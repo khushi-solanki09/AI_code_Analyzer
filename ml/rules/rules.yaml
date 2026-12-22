@@ -1219,3 +1219,162 @@ rules:
         ast:
           check: taint
           sink: template
+  - id: 88
+    severity: HIGH
+    category: Security
+    cwe: CWE-502
+    owasp: A08:2021 Software and Data Integrity Failures
+    message: Deserializing untrusted data can run attacker-controlled code
+    fix: Do not deserialize data you do not control; use JSON, or an ObjectInputFilter allow-list in Java.
+    languages:
+      java:
+        regex: new\s+ObjectInputStream\s*\(
+        view: masked
+      javascript:
+        regex: (?<![\w$])(?:serialize|node-serialize)\b[^;\n]*\.unserialize\s*\(|(?<![\w$])\w*[sS]erialize\s*\.\s*unserialize\s*\(
+        view: masked
+  - id: 89
+    severity: HIGH
+    category: Security
+    cwe: CWE-78
+    owasp: A03:2021 Injection
+    message: 'Command injection: a shell command is built from variable data'
+    fix: Pass arguments as a list (ProcessBuilder with separate arguments, execFile in Node) and validate them.
+    languages:
+      java:
+        regex: \.\s*exec\s*\(\s*(?![\"')])|\.\s*exec\s*\(\s*\"[^\"]*\"\s*\+|new\s+ProcessBuilder\s*\(\s*(?!\")[A-Za-z_]
+        view: masked
+      javascript:
+        regex: (?<![\w$.])exec(?:Sync)?\s*\(\s*(?:`[^`]*\$\{|[\"'][^\"'\n]*[\"']\s*\+|[A-Za-z_$])|child_process\s*\.\s*exec(?:Sync)?\s*\(\s*(?:`[^`]*\$\{|[\"'][^\"'\n]*[\"']\s*\+|[A-Za-z_$])
+        view: code
+  - id: 90
+    severity: HIGH
+    category: Security
+    cwe: CWE-611
+    owasp: A05:2021 Security Misconfiguration
+    message: XML parser created without disabling external entities (XXE)
+    fix: Call setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) or enable FEATURE_SECURE_PROCESSING.
+    languages:
+      java:
+        text_check: xxe_unprotected
+  - id: 91
+    severity: MEDIUM
+    category: Security
+    cwe: CWE-327
+    owasp: A02:2021 Cryptographic Failures
+    message: Weak hash or cipher (MD5, SHA-1, DES, RC4, ECB) — not safe for security use
+    fix: Use SHA-256 or better for hashing, AES-GCM for encryption, and a password hasher (bcrypt, scrypt, Argon2) for passwords.
+    languages:
+      java:
+        regex: MessageDigest\s*\.\s*getInstance\s*\(\s*\"(?:MD2|MD5|SHA-?1)\"|Cipher\s*\.\s*getInstance\s*\(\s*\"(?:DES|DESede|RC2|RC4|Blowfish|AES/ECB|AES\")[^\"]*\"|Cipher\s*\.\s*getInstance\s*\(\s*\"(?:DES|DESede|RC4)
+        flags:
+        - IGNORECASE
+        view: code
+      javascript:
+        regex: createHash\s*\(\s*[\"'](?:md5|sha1)[\"']|createCipher(?:iv)?\s*\(\s*[\"'](?:des|rc4|des-ede|aes-\d+-ecb)
+        flags:
+        - IGNORECASE
+        view: code
+  - id: 92
+    severity: HIGH
+    category: Security
+    cwe: CWE-22
+    owasp: A01:2021 Broken Access Control
+    message: 'Path traversal: a file path is built directly from request data'
+    fix: Resolve the path, then check it stays inside an allowed base directory; or look files up by id.
+    languages:
+      java:
+        regex: new\s+File(?:InputStream|OutputStream|Reader|Writer)?\s*\([^;]*\bgetParameter\s*\(|Paths\s*\.\s*get\s*\([^;]*\bgetParameter\s*\(
+        view: masked
+      javascript:
+        regex: (?:readFile|readFileSync|createReadStream|createWriteStream|writeFile|writeFileSync|sendFile|unlink|unlinkSync)\s*\([^;]*\breq\s*\.\s*(?:query|params|body)\b
+        view: masked
+  - id: 93
+    severity: HIGH
+    category: Security
+    cwe: CWE-79
+    owasp: A03:2021 Injection
+    message: 'Reflected XSS: request data is written straight into the response'
+    fix: Encode the data for HTML (OWASP Java Encoder, a template engine that escapes) before writing it.
+    languages:
+      java:
+        regex: getWriter\s*\(\s*\)\s*\.\s*(?:print|println|write|append|printf)\s*\([^;]*\bgetParameter\s*\(|\bout\s*\.\s*(?:print|println|write)\s*\([^;]*\bgetParameter\s*\(
+        view: masked
+      javascript:
+        regex: \bres\s*\.\s*(?:send|write|end)\s*\([^;]*\breq\s*\.\s*(?:query|params|body)\b
+        view: masked
+  - id: 94
+    severity: HIGH
+    category: Security
+    cwe: CWE-601
+    owasp: A01:2021 Broken Access Control
+    message: 'Open redirect: the redirect target comes from request data'
+    fix: Redirect only to relative paths or to an allow-list of known targets.
+    languages:
+      java:
+        regex: sendRedirect\s*\([^;]*\bgetParameter\s*\(
+        view: masked
+      javascript:
+        regex: \bres\s*\.\s*redirect\s*\([^;]*\breq\s*\.\s*(?:query|params|body)\b
+        view: masked
+  - id: 95
+    severity: MEDIUM
+    category: Security
+    cwe: CWE-117
+    owasp: A09:2021 Security Logging and Monitoring Failures
+    message: 'Log injection: request data is written to the log without cleaning'
+    fix: Strip or encode newlines and control characters from untrusted data before logging it.
+    languages:
+      java:
+        regex: \b(?:log|logger|LOG|LOGGER)\s*\.\s*(?:info|debug|warn|warning|error|trace|fine|finer|severe)\s*\([^;]*\bgetParameter\s*\(
+        view: masked
+      javascript:
+        regex: \b(?:console|logger|log)\s*\.\s*(?:log|info|warn|error|debug)\s*\([^;]*\breq\s*\.\s*(?:query|params|body|headers)\b
+        view: masked
+      python:
+        ast:
+          check: taint
+          sink: log
+  - id: 96
+    severity: HIGH
+    category: Security
+    cwe: CWE-134
+    owasp: A03:2021 Injection
+    message: 'Format string vulnerability: the format argument is a variable'
+    fix: 'Always pass a literal format string: printf("%s", text).'
+    languages:
+      cpp:
+        regex: (?<![\w.:>])(?:printf|vprintf|syslog)\s*\(\s*(?:\w+\s*,\s*)?(?![\"\s])[A-Za-z_*(][^,;]*\)\s*;|(?<![\w.:>])fprintf\s*\(\s*\w+\s*,\s*(?![\"\s])[A-Za-z_*][^,;]*\)\s*;
+        view: masked
+  - id: 97
+    severity: MEDIUM
+    category: Security
+    cwe: CWE-476
+    owasp: A04:2021 Insecure Design
+    message: Memory allocation result is used without checking for NULL
+    fix: Check the pointer right after malloc/calloc/realloc (if (!p) ...) before using it.
+    languages:
+      cpp:
+        text_check: unchecked_alloc
+  - id: 98
+    severity: MEDIUM
+    category: Security
+    cwe: CWE-190
+    owasp: A04:2021 Insecure Design
+    message: Allocation size computed by multiplying variables can overflow
+    fix: Use calloc(count, size), or check count against SIZE_MAX / size before multiplying.
+    languages:
+      cpp:
+        regex: (?<![\w.:>])(?:malloc|alloca|realloc)\s*\([^;]*(?:\b[A-Za-z_]\w*\s*\*\s*sizeof\b|\bsizeof\s*\([^)]*\)\s*\*\s*[A-Za-z_])
+        view: masked
+  - id: 99
+    severity: HIGH
+    category: Security
+    cwe: CWE-120
+    owasp: A03:2021 Injection
+    message: scanf with %s and no width limit can overflow the buffer
+    fix: Give a maximum width (scanf("%63s", buf)) or read with fgets.
+    languages:
+      cpp:
+        regex: (?<![\w.:>])(?:scanf|fscanf|sscanf)\s*\([^;]*%s
+        view: code

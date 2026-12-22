@@ -29,7 +29,7 @@ from collections import namedtuple
 # the value has been sanitized for.
 Origin = namedtuple("Origin", "kind desc line safe")
 
-SINK_KINDS = ("sql", "command", "code", "path", "deserialize", "ssrf", "redirect", "template")
+SINK_KINDS = ("sql", "command", "code", "path", "deserialize", "ssrf", "redirect", "template", "log")
 
 SOURCE_CALLS = {"input", "raw_input"}
 SOURCE_QUALNAMES = ("flask.request", "sys.argv", "sys.stdin")
@@ -89,12 +89,14 @@ SINKS = {
     "sqlalchemy.text": ("sql", 0), "sqlalchemy.sql.text": ("sql", 0),
     "pandas.read_sql": ("sql", 0), "pandas.read_sql_query": ("sql", 0),
 }
+SINKS.update({"logging.%s" % n: ("log", 0) for n in ("debug", "info", "warning", "warn", "error", "critical", "exception")})
+SINKS["logging.log"] = ("log", 1)
 SQL_METHODS = {"execute", "executemany", "executescript", "raw"}
 
 KIND_LABEL = {
     "sql": "an SQL query", "command": "a shell command", "code": "eval/exec",
     "path": "a file path", "deserialize": "a deserializer", "ssrf": "an outgoing request URL",
-    "redirect": "a redirect", "template": "a template or HTML",
+    "redirect": "a redirect", "template": "a template or HTML", "log": "a log message",
 }
 
 

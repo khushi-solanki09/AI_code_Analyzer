@@ -219,9 +219,9 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
 
         # 3. ML classification
         if opts["run_ml"]:
-            classification = classify_code(code)
+            classification = classify_code(code, DISPLAY_NAMES[language])
         else:
-            classification = {"quality": "N/A", "confidence": 0, "score": 0}
+            classification = {"verdict": "N/A", "confidence": 0, "risk_score": 0, "note": "ML hint was switched off for this request."}
 
         return jsonify({
             "bugs": bugs,

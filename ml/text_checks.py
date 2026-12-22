@@ -102,7 +102,42 @@ def unreachable(lines):
     return hits
 
 
+XXE_FACTORY = re.compile(r"\b(?:DocumentBuilderFactory|SAXParserFactory|XMLInputFactory|TransformerFactory|SchemaFactory)\s*\.\s*newInstance\s*\(")
+XXE_PROTECTION = re.compile(r"setFeature\s*\(|FEATURE_SECURE_PROCESSING|setExpandEntityReferences|ACCESS_EXTERNAL|SUPPORT_DTD|IS_SUPPORTING_EXTERNAL_ENTITIES|setXIncludeAware")
+
+
+def xxe_unprotected(lines):
+    """Java XML factory created while nothing in the file turns off DTDs or external entities."""
+    if any(XXE_PROTECTION.search(line) for line in lines):
+        return []
+    return [i for i, line in enumerate(lines) if XXE_FACTORY.search(line)]
+
+
+ALLOC = re.compile(r"\b(\w+)\s*=\s*(?:\([^)]*\)\s*)?(?:malloc|calloc|realloc)\s*\(")
+
+
+def unchecked_alloc(lines):
+    """malloc/calloc/realloc whose result is used in the next few lines with no NULL check first."""
+    hits = []
+    for i, line in enumerate(lines):
+        m = ALLOC.search(line)
+        if not m:
+            continue
+        v = re.escape(m.group(1))
+        check = re.compile(r"(?:if|while|assert)\s*\(.*\b%s\b|\b%s\s*(?:==|!=)\s*(?:NULL|nullptr|0)\b|!\s*%s\b|\?\s*" % (v, v, v))
+        use = re.compile(r"\*\s*%s\b|\b%s\s*(?:\[|->)|\b(?:memcpy|memset|strcpy|strncpy|strcat|sprintf|snprintf|fgets|fread|read)\s*\(\s*%s\b" % (v, v, v))
+        for j in range(i + 1, min(i + 5, len(lines))):
+            if check.search(lines[j]):
+                break
+            if use.search(lines[j]):
+                hits.append(i)
+                break
+    return hits
+
+
 TEXT_CHECKS = {
+    "xxe_unprotected": xxe_unprotected,
+    "unchecked_alloc": unchecked_alloc,
     "missing_negative_guard": missing_negative_guard,
     "unreachable": unreachable,
 }

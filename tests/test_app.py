@@ -47,7 +47,7 @@ def test_security_only_filters_other_categories(client):
 def test_modules_can_be_switched_off(client):
     r = post(client, {"code": "x = 1\n", "run_bug": False, "run_security": False,
                       "run_complex": False, "run_ml": False}).get_json()
-    assert r["bugs"] == [] and r["complexity"]["time_complexity"] == "N/A" and r["classification"]["quality"] == "N/A"
+    assert r["bugs"] == [] and r["complexity"]["time_complexity"] == "N/A" and r["classification"]["verdict"] == "N/A"
 
 
 @pytest.mark.parametrize("payload,raw", [

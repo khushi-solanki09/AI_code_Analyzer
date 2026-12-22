@@ -1265,18 +1265,80 @@ def train_model(fit_prior=False):
     return model
 
 
-print(f"Training ML model on {len(GOOD_CODE_EXAMPLES) + len(BAD_CODE_EXAMPLES)} samples...")
-model = train_model()
-print("ML model ready!")
+# ---------------------------------------------------------------------------
+# The classifier the app uses: per-language character n-gram TF-IDF + logistic
+# regression, trained by `python -m ml.train_classifier` on independent
+# datasets. The 151 hand-written samples above are kept only as a small
+# reference set for the research scripts.
+# ---------------------------------------------------------------------------
+import json  # noqa: E402
+import logging  # noqa: E402
+import os  # noqa: E402
+
+import joblib  # noqa: E402
+import sklearn  # noqa: E402
+
+MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
+_log = logging.getLogger("classifier")
+_state = {}
 
 
-def classify_code(code):
-    prediction = model.predict([code])[0]
-    probability = model.predict_proba([code])[0]
-    confidence = max(probability) * 100
+def _load():
+    """Load the saved models once. Returns (models, card) or (None, None) if unusable."""
+    if "models" in _state:
+        return _state["models"], _state["card"]
+    models = card = None
+    try:
+        with open(os.path.join(MODEL_DIR, "model_card.json")) as f:
+            card = json.load(f)
+        if card.get("scikit_learn_version") != sklearn.__version__:
+            raise RuntimeError("model was trained with scikit-learn %s, this is %s: run python -m ml.train_classifier"
+                               % (card.get("scikit_learn_version"), sklearn.__version__))
+        models = joblib.load(os.path.join(MODEL_DIR, "classifier.joblib"))
+    except Exception as exc:  # missing or incompatible file: the app still works without the ML hint
+        _log.warning("classifier unavailable: %s", exc)
+        models = card = None
+    _state["models"], _state["card"] = models, card
+    return models, card
 
+
+def model_card():
+    return _load()[1]
+
+
+def expected_accuracy(language):
+    """Held-out balanced accuracy (%) of the language's model, using its real-code test set when it has one."""
+    card = _load()[1]
+    if not card:
+        return None
+    rows = [v for k, v in card["held_out"].items() if k.split(" / ")[0] == language]
+    return rows[0]["balanced_accuracy"] if rows else None
+
+
+def unavailable(note):
+    return {"verdict": "N/A", "confidence": 0, "risk_score": 0, "language": None, "expected_accuracy": None,
+            "validated_on_real_code": False, "note": note}
+
+
+def classify_code(code, language="Python"):
+    """Is this snippet likely vulnerable? Returns a verdict, the vulnerable probability and how far to trust it."""
+    models, card = _load()
+    if models is None:
+        return unavailable("The ML model file is missing or does not match this scikit-learn version.")
+    if language not in models:
+        return unavailable("The ML hint covers Python, JavaScript, Java and C++ only.") | {"language": language}
+    proba = models[language].predict_proba([code])[0]  # classes_ are [0 = vulnerable, 1 = safe]
+    risk = float(proba[0])
+    validated = card["languages"][language]["validated_on_real_code"]
+    acc = expected_accuracy(language)
+    note = ("Tested on real vulnerable code, but accuracy is modest: treat as a hint." if validated else
+            "Experimental: tested only on AI-written samples, real-world accuracy is unknown.")
     return {
-        "quality": "Good Code" if prediction == 1 else "Needs Improvement",
-        "confidence": round(confidence, 1),
-        "score": round(probability[1] * 100, 1)
+        "verdict": "Likely Vulnerable" if risk >= 0.5 else "Likely Safe",
+        "confidence": round(max(risk, 1 - risk) * 100, 1),
+        "risk_score": round(risk * 100, 1),
+        "language": language,
+        "expected_accuracy": acc,
+        "validated_on_real_code": validated,
+        "note": note,
     }

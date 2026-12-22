@@ -565,30 +565,30 @@
     "javascript": {
       "vulnerable_samples": 371,
       "safe_samples": 417,
-      "security_rule_fires_on_vulnerable_pct": 44.5,
-      "security_rule_fires_on_safe_pct": 14.1,
-      "right_cwe_named_pct_of_vulnerable": 19.7
+      "security_rule_fires_on_vulnerable_pct": 46.1,
+      "security_rule_fires_on_safe_pct": 15.6,
+      "right_cwe_named_pct_of_vulnerable": 19.9
     },
     "java": {
       "vulnerable_samples": 396,
       "safe_samples": 406,
-      "security_rule_fires_on_vulnerable_pct": 18.7,
-      "security_rule_fires_on_safe_pct": 13.1,
-      "right_cwe_named_pct_of_vulnerable": 4.8
+      "security_rule_fires_on_vulnerable_pct": 38.6,
+      "security_rule_fires_on_safe_pct": 31.5,
+      "right_cwe_named_pct_of_vulnerable": 19.9
     },
     "c++": {
       "vulnerable_samples": 342,
       "safe_samples": 419,
-      "security_rule_fires_on_vulnerable_pct": 66.1,
+      "security_rule_fires_on_vulnerable_pct": 66.4,
       "security_rule_fires_on_safe_pct": 14.1,
-      "right_cwe_named_pct_of_vulnerable": 60.8
+      "right_cwe_named_pct_of_vulnerable": 61.1
     }
   },
   "rule_engine_by_vulnerability": {
     "Out-of-bounds Write": {
       "n": 492,
-      "named_right": 208,
-      "named_right_pct": 42.3
+      "named_right": 209,
+      "named_right_pct": 42.5
     },
     "Improper Control of Generation of Code": {
       "n": 290,
@@ -602,8 +602,8 @@
     },
     "Deserialization of Untrusted Data": {
       "n": 176,
-      "named_right": 57,
-      "named_right_pct": 32.4
+      "named_right": 118,
+      "named_right_pct": 67.0
     },
     "Cross-site Scripting": {
       "n": 139,

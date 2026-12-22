@@ -271,7 +271,7 @@ function showTab(tabName) {
         <div class="mrow"><span class="mlabel">Functions</span><span class="mvalue">${d.complexity.function_count}</span></div>
         <div class="mrow"><span class="mlabel">Classes</span><span class="mvalue">${d.complexity.class_count}</span></div>
         <div class="mrow"><span class="mlabel">Bugs Found</span><span class="mvalue c-red">${d.bug_summary.total}</span></div>
-        <div class="mrow"><span class="mlabel">ML Classification</span><span class="mvalue" style="color:${d.classification.quality==='Good Code'?'#34d399':'#f87171'}">${d.classification.quality}</span></div>
+        <div class="mrow"><span class="mlabel">ML vulnerability hint</span><span class="mvalue" style="color:${verdictColor(d.classification.verdict)}">${escapeHtml(d.classification.verdict)}</span></div>
       </div>
       <div class="rcard" style="animation-delay:0.05s">
         <div class="rcard-title c-purple">Quality Score</div>
@@ -359,23 +359,25 @@ function showTab(tabName) {
 
   } else if (tabName === "classifier") {
     const cl = d.classification;
-    const isGood = cl.quality === "Good Code";
-    const mainColor = isGood ? "#34d399" : "#f87171";
-    const score = cl.score;
+    const mainColor = verdictColor(cl.verdict);
+    const icon = cl.verdict === "Likely Safe" ? "✓" : (cl.verdict === "N/A" ? "–" : "⚠");
+    const trust = cl.expected_accuracy == null ? "n/a" : `${cl.expected_accuracy}% (balanced accuracy on held-out data)`;
     resultBody.innerHTML = `
       <div class="rcard" style="animation-delay:0s">
-        <div class="rcard-title c-purple">ML Classifier Result</div>
+        <div class="rcard-title c-purple">ML Vulnerability Hint</div>
         <div style="text-align:center;padding:12px 0 6px">
-          <div style="font-size:36px;font-weight:700;font-family:var(--mono);color:${mainColor};margin-bottom:4px">${isGood ? "✓" : "⚠"}</div>
-          <div style="font-size:20px;font-weight:700;color:${mainColor}">${cl.quality}</div>
+          <div style="font-size:36px;font-weight:700;font-family:var(--mono);color:${mainColor};margin-bottom:4px">${icon}</div>
+          <div style="font-size:20px;font-weight:700;color:${mainColor}">${escapeHtml(cl.verdict)}</div>
         </div>
         <div class="mrow"><span class="mlabel">Confidence</span><span class="mvalue">${cl.confidence}%</span></div>
-        <div class="mrow"><span class="mlabel">Good Code Score</span><span class="mvalue c-green">${score}%</span></div>
+        <div class="mrow"><span class="mlabel">Vulnerability risk</span><span class="mvalue c-red">${cl.risk_score}%</span></div>
+        <div class="mrow"><span class="mlabel">How far to trust it</span><span class="mvalue">${trust}</span></div>
         <div class="pbar-wrap" style="margin-top:10px">
-          <div class="pbar-fill" style="width:${score}%;background:linear-gradient(90deg,${mainColor},#8b5cf6)"></div>
+          <div class="pbar-fill" style="width:${cl.risk_score}%;background:linear-gradient(90deg,#34d399,${mainColor})"></div>
         </div>
-        <p style="margin-top:12px;font-size:10px;color:var(--text-dim);text-align:center">
-          Model: Naive Bayes + TF-IDF · Trained on 151 hand-written samples · indicative only
+        <p style="margin-top:12px;font-size:11px;color:var(--text-dim);text-align:center">${escapeHtml(cl.note || "")}</p>
+        <p style="margin-top:6px;font-size:10px;color:var(--text-dim);text-align:center">
+          Model: character n-gram TF-IDF + logistic regression, one per language, trained on independent vulnerability datasets. The rules and taint analysis remain the main detectors.
         </p>
       </div>`;
   }
@@ -484,11 +486,11 @@ function sendChat() {
   // QUALITY / SCORE
   } else if (q.includes("quality") || q.includes("score") || q.includes("rating") || q.includes("marks") || q.includes("grade") || q.includes("good") || q.includes("bad")) {
     const grade = qs >= 80 ? "A — Excellent!" : qs >= 60 ? "B — Good, needs a bit more polish" : qs >= 40 ? "C — Average, several improvements required" : "D — Needs significant work";
-    addBubble(`<b>Code Quality Report:</b><br><br>Quality Score: <b>${qs}/100</b><br>Grade: <b>${grade}</b><br>ML Classification: <b>${d.classification.quality}</b> (${d.classification.confidence}% confidence)<br><br>${qs < 60 ? "Try asking me <i>'how to improve'</i> for detailed, actionable suggestions!" : "Looking great! A few more refinements and it will be excellent."}`, "ai");
+    addBubble(`<b>Code Quality Report:</b><br><br>Quality Score: <b>${qs}/100</b><br>Grade: <b>${grade}</b><br>ML vulnerability hint: <b>${escapeHtml(d.classification.verdict)}</b> (${d.classification.confidence}% confidence)<br><br>${qs < 60 ? "Try asking me <i>'how to improve'</i> for detailed, actionable suggestions!" : "Looking great! A few more refinements and it will be excellent."}`, "ai");
 
   // EXPLAIN CODE
   } else if (q.includes("explain") || q.includes("what does") || q.includes("describe") || q.includes("overview") || q.includes("summary")) {
-    addBubble(`<b>Code Overview:</b><br><br>${c.total_lines} total lines<br>${c.function_count} function(s) defined<br>${c.class_count} class(es) found<br>Time complexity: ${c.time_complexity}<br>${bugs.length} potential issue(s) detected<br><br>Code is ${d.classification.quality === "Good Code" ? "generally clean and readable" : "in need of some improvements — check the Bugs tab"}`, "ai");
+    addBubble(`<b>Code Overview:</b><br><br>${c.total_lines} total lines<br>${c.function_count} function(s) defined<br>${c.class_count} class(es) found<br>Time complexity: ${c.time_complexity}<br>${bugs.length} potential issue(s) detected<br><br>Code is ${d.classification.verdict === "Likely Vulnerable" ? "flagged by the ML hint as resembling vulnerable code: check the Security findings" : "not flagged by the ML hint (it is only a hint: check the Bugs tab too)"}`, "ai");
 
   // FUNCTIONS / CLASSES
   } else if (q.includes("function") || q.includes("def") || q.includes("method") || q.includes("class") || q.includes("structure")) {
@@ -511,7 +513,7 @@ function sendChat() {
     if (c.comment_lines === 0) tips.push("add comments");
     if (c.function_count === 0) tips.push("use functions");
 
-    addBubble(`Here is a quick summary of your code:<br><br>Score: <b>${qs}/100</b> &nbsp;|&nbsp; Bugs: <b>${bugs.length}</b> &nbsp;|&nbsp; ML: <b>${d.classification.quality}</b><br><br>${tips.length > 0 ? "Recommended actions: " + tips.join(", ") + "." : "Code looks clean overall!"}<br><br>Try asking: <i>'how to optimize'</i>, <i>'what bugs'</i>, <i>'security check'</i>, or <i>'explain my code'</i>`, "ai");
+    addBubble(`Here is a quick summary of your code:<br><br>Score: <b>${qs}/100</b> &nbsp;|&nbsp; Bugs: <b>${bugs.length}</b> &nbsp;|&nbsp; ML hint: <b>${escapeHtml(d.classification.verdict)}</b><br><br>${tips.length > 0 ? "Recommended actions: " + tips.join(", ") + "." : "Code looks clean overall!"}<br><br>Try asking: <i>'how to optimize'</i>, <i>'what bugs'</i>, <i>'security check'</i>, or <i>'explain my code'</i>`, "ai");
   }
 }
 
@@ -549,6 +551,10 @@ function standardMetricsCard(c) {
     <div class="mrow"><span class="mlabel">Maintainability index</span><span class="mvalue">${mi}</span></div>
     ${spots ? `<div class="rcard-title c-cyan" style="margin-top:10px">Hardest functions to read</div>${spots}` : ""}
   </div>`;
+}
+
+function verdictColor(v) {
+  return v === "Likely Safe" ? "#34d399" : (v === "N/A" ? "#7e93ad" : "#f87171");
 }
 
 let lastFix = null;

@@ -1,0 +1,139 @@
+{
+  "task": "Does this function look like known-vulnerable code? (0 = vulnerable, 1 = safe). One model per language.",
+  "model": "character 3-5-gram TF-IDF (30,000 features) + logistic regression, balanced class weights",
+  "trained_at": "2026-12-22",
+  "scikit_learn_version": "1.9.1",
+  "languages": {
+    "Python": {
+      "trained_on": [
+        "cvefixes_python"
+      ],
+      "validated_on_real_code": true
+    },
+    "C++": {
+      "trained_on": [
+        "devign_c"
+      ],
+      "validated_on_real_code": true
+    },
+    "Java": {
+      "trained_on": [
+        "synthetic_java",
+        "java_small"
+      ],
+      "validated_on_real_code": false
+    },
+    "JavaScript": {
+      "trained_on": [
+        "synthetic_javascript"
+      ],
+      "validated_on_real_code": false
+    }
+  },
+  "training_sources": {
+    "cvefixes_python": {
+      "dataset": "DetectVul/CVEFixes",
+      "license": "see dataset page",
+      "nature": "real code, labelled from CVE fixes",
+      "functions": 3834
+    },
+    "devign_c": {
+      "dataset": "DetectVul/devign",
+      "license": "see dataset page",
+      "nature": "real C code, labelled from fixes",
+      "functions": 10000
+    },
+    "java_small": {
+      "dataset": "maddyrucos/code_vulnerability_java",
+      "license": "see dataset page",
+      "nature": "provenance unknown",
+      "functions": 694
+    },
+    "synthetic_java": {
+      "dataset": "lemon42-ai/Code_Vulnerability_Labeled_Dataset",
+      "license": "Apache-2.0",
+      "nature": "AI-written",
+      "functions": 601
+    },
+    "synthetic_javascript": {
+      "dataset": "lemon42-ai/Code_Vulnerability_Labeled_Dataset",
+      "license": "Apache-2.0",
+      "nature": "AI-written",
+      "functions": 591
+    }
+  },
+  "held_out": {
+    "Python / cvefixes_python": {
+      "trained_on": [
+        "cvefixes_python"
+      ],
+      "train_functions": 3834,
+      "test_functions": 821,
+      "strict_test_functions": 630,
+      "balanced_accuracy": 77.2,
+      "balanced_accuracy_strict": 76.1,
+      "vulnerable_recall": 59.7,
+      "vulnerable_precision": 51.8
+    },
+    "C++ / devign_c": {
+      "trained_on": [
+        "devign_c"
+      ],
+      "train_functions": 10000,
+      "test_functions": 2728,
+      "strict_test_functions": 1890,
+      "balanced_accuracy": 62.4,
+      "balanced_accuracy_strict": 63.7,
+      "vulnerable_recall": 62.2,
+      "vulnerable_precision": 58.6
+    },
+    "Java / synthetic_java": {
+      "trained_on": [
+        "synthetic_java",
+        "java_small"
+      ],
+      "train_functions": 1295,
+      "test_functions": 201,
+      "strict_test_functions": 10,
+      "balanced_accuracy": 88.6,
+      "balanced_accuracy_strict": 80.0,
+      "vulnerable_recall": 89.9,
+      "vulnerable_precision": 87.3
+    },
+    "Java / java_small": {
+      "trained_on": [
+        "synthetic_java",
+        "java_small"
+      ],
+      "train_functions": 1295,
+      "test_functions": 232,
+      "strict_test_functions": 25,
+      "balanced_accuracy": 87.5,
+      "balanced_accuracy_strict": 90.9,
+      "vulnerable_recall": 94.4,
+      "vulnerable_precision": 84.8
+    },
+    "JavaScript / synthetic_javascript": {
+      "trained_on": [
+        "synthetic_javascript"
+      ],
+      "train_functions": 591,
+      "test_functions": 197,
+      "strict_test_functions": 89,
+      "balanced_accuracy": 83.8,
+      "balanced_accuracy_strict": 80.7,
+      "vulnerable_recall": 83.9,
+      "vulnerable_precision": 82.1
+    }
+  },
+  "synthetic_to_real_transfer_balanced_accuracy": {
+    "Python: trained on synthetic_python, tested on cvefixes_python": 50.0,
+    "C++: trained on synthetic_c++, tested on devign_c": 50.5
+  },
+  "limits": [
+    "Python and C/C++ are tested on real code (about 77% and 62%); JavaScript and Java only on AI-written samples, so their real-world accuracy is unknown.",
+    "A model trained on AI-written samples scores about 50% (chance) on real code, so synthetic scores should not be read as real-world accuracy.",
+    "It reads only the text of the snippet; the rule engine and the taint analysis remain the main detectors.",
+    "SQL is not covered."
+  ]
+}
