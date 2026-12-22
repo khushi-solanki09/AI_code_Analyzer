@@ -136,6 +136,17 @@ Errors always come back as JSON: `{"error": "..."}` with status 400 (bad input),
 
 `GET /health` returns `{"status": "ok"}` and is never rate limited.
 
+### Optional AI explanations (needs a free Gemini key)
+
+Set `GEMINI_API_KEY` in the environment (never in a file). Without a key nothing below is shown and the rest of the app is unchanged.
+
+- `GET /ai-status` returns `{"available": true|false, "provider": ...}`. It never returns a key.
+- `POST /explain` with `{"code", "language", "rule_id", "line", "consent": true}`. The server re-runs the analyzer and picks that finding itself, retrieves the matching CWE and OWASP entries (RAG: Gemini embeddings searched with FAISS, TF-IDF fallback), and asks the model for a structured answer: `explanation`, `attack_example`, `safer_code`, `sources`. Sources the model cites that were not retrieved are dropped.
+- `consent` must be `true`: the flagged line and 8 lines either side are sent to Google's Gemini service, and on the free tier Google may use them to improve its products.
+- The submitted code is untrusted. It is passed as quoted data between `<untrusted_code>` tags (a closing tag inside the code is removed), the model has no tools, and the page escapes the reply before showing it. The code and the prompt are never logged.
+- Limits: `EXPLAIN_RATE_LIMIT` (default `6 per minute;100 per day` per IP) and `LLM_DAILY_LIMIT` (200 model calls per process per day).
+- AI text can be wrong. The page labels it as generated text to check.
+
 ### Operations
 
 | Setting (environment variable) | Meaning | Default |

@@ -218,6 +218,7 @@ async function analyzeCode() {
     });
     lastData = await response.json();
     lastFix = null;
+    Object.keys(aiResults).forEach(k => delete aiResults[k]);
     showTab(currentTab);
   } catch (error) {
     resultBody.innerHTML = `<div class="rcard"><p class="c-red">Error: ${error.message}</p></div>`;
@@ -298,6 +299,7 @@ function showTab(tabName) {
       <div class="mrow"><span class="mlabel">Low</span><span class="mvalue c-green">${d.bug_summary.low}</span></div>
     </div>`;
     html += autoFixCard();
+    html += aiNoticeCard();
     bugs.forEach((bug, i) => {
       const bc = bug.severity === "HIGH" ? "badge-high" : bug.severity === "MEDIUM" ? "badge-medium" : "badge-low";
       html += `<div class="rcard" style="animation-delay:${(i+1)*0.05}s">
@@ -309,6 +311,7 @@ function showTab(tabName) {
         <p class="bug-msg">${escapeHtml(bug.message)}</p>
         <code class="bug-code">${escapeHtml(bug.code)}</code>
         ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
+        ${aiExplainBlock(bug)}
       </div>`;
     });
     resultBody.innerHTML = html;
@@ -343,6 +346,7 @@ function showTab(tabName) {
       return;
     }
     let html = `<div class="rcard"><div class="rcard-title c-red">Security Issues — ${secBugs.length} found</div></div>`;
+    html += aiNoticeCard();
     secBugs.forEach((bug, i) => {
       html += `<div class="rcard" style="animation-delay:${i*0.05}s">
         <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;flex-wrap:wrap">
@@ -353,6 +357,7 @@ function showTab(tabName) {
         <p class="bug-msg">${escapeHtml(bug.message)}</p>
         <code class="bug-code">${escapeHtml(bug.code)}</code>
         ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
+        ${aiExplainBlock(bug)}
       </div>`;
     });
     resultBody.innerHTML = html;
@@ -652,3 +657,68 @@ function flash(msg) {
 document.getElementById("chatInput").addEventListener("keypress", e => {
   if (e.key === "Enter") sendChat();
 });
+
+
+// ---- AI EXPLANATION (optional; only shown when the server has an AI key) ----
+let aiAvailable = false;
+let aiConsent = false;
+const aiResults = {};   // "rule:line" -> {state, data|error}
+
+fetch("/ai-status").then(r => r.json()).then(d => { aiAvailable = !!d.available; if (lastData) showTab(currentTab); }).catch(() => {});
+
+function aiKey(bug) { return bug.rule_id + ":" + bug.line; }
+
+function aiNoticeCard() {
+  if (!aiAvailable) return "";
+  return `<div class="rcard"><div class="rcard-title c-purple">AI explanations</div>
+    <p class="bug-msg">"Explain with AI" sends the flagged line and a few lines around it to Google's Gemini service. Do not use it on code you are not allowed to share. On the free Gemini tier, Google may use what you send to improve its products.</p>
+    <label class="opt-check" style="margin-top:8px"><input type="checkbox" id="aiConsentBox" ${aiConsent ? "checked" : ""} onchange="aiConsent=this.checked"/><span class="checkmark"></span>I understand and agree</label></div>`;
+}
+
+function aiExplainBlock(bug) {
+  if (!aiAvailable) return "";
+  const key = aiKey(bug);
+  const r = aiResults[key];
+  let inner = "";
+  if (!r) {
+    inner = `<button class="fix-btn fix-btn-alt" onclick="explainWithAI(${Number(bug.rule_id)}, ${Number(bug.line)})">Explain with AI</button>`;
+  } else if (r.state === "loading") {
+    inner = `<p class="bug-msg">Asking the AI...</p>`;
+  } else if (r.state === "error") {
+    inner = `<p class="bug-msg c-red">${escapeHtml(r.error)}</p>
+      <button class="fix-btn fix-btn-alt" onclick="explainWithAI(${Number(bug.rule_id)}, ${Number(bug.line)})">Try again</button>`;
+  } else {
+    const d = r.data;
+    const sources = (d.sources || []).map(id => escapeHtml(id + (d.source_titles && d.source_titles[id] ? " - " + d.source_titles[id] : ""))).join("<br>");
+    inner = `<div class="ai-box">
+      <div class="ai-label">AI explanation (generated text, check before trusting it)</div>
+      <p class="bug-msg">${escapeHtml(d.explanation)}</p>
+      <div class="ai-label">Example of an attack</div>
+      <pre class="diff-box">${escapeHtml(d.attack_example)}</pre>
+      <div class="ai-label">Safer version</div>
+      <pre class="diff-box">${escapeHtml(d.safer_code)}</pre>
+      <div class="ai-label">Sources</div><p class="bug-msg">${sources}</p></div>`;
+  }
+  return `<div style="margin-top:8px">${inner}</div>`;
+}
+
+async function explainWithAI(ruleId, line) {
+  if (!aiConsent) { flash("Tick the box in the AI explanations card first."); return; }
+  const code = codeInput.value;
+  if (!code.trim()) return;
+  const key = ruleId + ":" + line;
+  aiResults[key] = { state: "loading" };
+  showTab(currentTab);
+  try {
+    const resp = await fetch("/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language: selectedLanguage, rule_id: ruleId, line, consent: true })
+    });
+    const data = await resp.json();
+    aiResults[key] = resp.ok ? { state: "done", data } : { state: "error", error: data.error || "The AI explanation failed." };
+  } catch (e) {
+    aiResults[key] = { state: "error", error: "Could not reach the server." };
+  }
+  showTab(currentTab);
+}

@@ -30,16 +30,19 @@ from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from ml import llm
 from ml.autofix import autofix
 from ml.bug_detector import detect_bugs, get_bug_summary, rules_for
 from ml.classifier import classify_code
 from ml.complexity import NO_STANDARD_METRICS, analyze_complexity
+from ml.explain import explain_finding, find_finding
 from ml.preprocess import DISPLAY_NAMES, SUPPORTED_LANGUAGES, normalize_language
 
 MAX_CODE_CHARS = 50_000          # about 1,500 lines of code
 MAX_BODY_BYTES = 256 * 1024      # hard limit on the whole request
 
 DEFAULT_ANALYZE_LIMIT = "30 per minute;500 per day"
+DEFAULT_EXPLAIN_LIMIT = "6 per minute;100 per day"
 _REQUEST_ID_OK = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 log = logging.getLogger("analyzer")
@@ -146,6 +149,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
     if rate_limit_enabled is None:
         rate_limit_enabled = os.environ.get("RATE_LIMIT_ENABLED", "1") != "0"
     analyze_limit = analyze_limit or os.environ.get("ANALYZE_RATE_LIMIT", DEFAULT_ANALYZE_LIMIT)
+    explain_limit = os.environ.get("EXPLAIN_RATE_LIMIT", DEFAULT_EXPLAIN_LIMIT)
     limiter = Limiter(
         get_remote_address,
         app=app,
@@ -248,6 +252,35 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
         result = autofix(opts["code"])
         result["language"] = DISPLAY_NAMES[opts["language"]]
         return jsonify(result)
+
+    @app.route("/ai-status")
+    @limiter.exempt
+    def ai_status():
+        """Tells the page whether AI explanations can be offered. Never reveals keys."""
+        return jsonify({"available": llm.available(), "provider": llm.provider()})
+
+    @app.route("/explain", methods=["POST"])
+    @limiter.limit(explain_limit)
+    def explain():
+        """AI explanation of one finding. Needs the caller's explicit consent (the code goes to the AI provider)."""
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or data.get("consent") is not True:
+            raise BadRequest("Please accept that the code around this finding is sent to the AI provider.")
+        opts = _parse_request()
+        rule_id, line = data.get("rule_id"), data.get("line")
+        if not isinstance(rule_id, int) or isinstance(rule_id, bool) or not isinstance(line, int) or isinstance(line, bool):
+            raise BadRequest("'rule_id' and 'line' must be whole numbers.")
+        if not llm.available():
+            return jsonify({"error": "AI explanations are not switched on for this server."}), 503
+        finding = find_finding(detect_bugs(opts["code"], opts["language"]), rule_id, line)
+        if finding is None:
+            raise BadRequest("That finding was not found in this code. Analyze the code again.")
+        try:
+            answer = explain_finding(finding, opts["code"], DISPLAY_NAMES[opts["language"]])
+        except llm.LLMError as exc:
+            log.warning("explain_failed", extra={"request_id": g.get("request_id", "-"), "reason": str(exc)[:120]})
+            return jsonify({"error": "The AI service could not answer right now. Please try again later."}), 502
+        return jsonify(answer)
 
     # ===== ERRORS: always answer in JSON =====
     @app.errorhandler(BadRequest)
