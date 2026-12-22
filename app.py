@@ -308,7 +308,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
         complexity = analyze_complexity(code, language)
         classification = classify_code(code, DISPLAY_NAMES[language])
         try:
-            answer = ai_chat.answer_question(message, history, code, DISPLAY_NAMES[language], bugs, complexity, classification)
+            answer = ai_chat.answer_question(message, history, code, DISPLAY_NAMES[language], bugs, complexity, classification, language_key=language)
         except llm.LLMError as exc:
             log.warning("chat_failed", extra={"request_id": g.get("request_id", "-"), "reason": str(exc)[:120]})
             return jsonify({"error": "The AI service could not answer right now. Please try again later."}), 502

@@ -777,10 +777,32 @@ async function askGemini(question) {
       text += "\n\nSources: " + data.sources.map(id => id + (data.source_titles && data.source_titles[id] ? " (" + data.source_titles[id] + ")" : "")).join("; ");
     }
     content.textContent = text;
+    if (data.fixed_code) appendFixedCode(content, data.fixed_code, data.verification);
     chatHistory.push({ role: "user", text: question }, { role: "assistant", text: data.answer });
   } catch (e) {
     content.parentElement.remove();
     addTextBubble((e.message || "The AI chat failed.") + " Using the rule-based helper for this question instead.", "ai");
     ruleBasedReply(question);
   }
+}
+
+
+function appendFixedCode(content, code, v) {
+  const label = document.createElement("div");
+  label.className = "ai-label";
+  label.textContent = v ? `Corrected code - re-checked by the analyzer: HIGH findings ${v.high_before} -> ${v.high_after}, all findings ${v.total_before} -> ${v.total_after}` : "Corrected code";
+  const pre = document.createElement("pre");
+  pre.className = "diff-box";
+  pre.textContent = code;
+  const btn = document.createElement("button");
+  btn.className = "fix-btn fix-btn-alt";
+  btn.textContent = "Copy code";
+  btn.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => flash("Code copied."), () => flash("Copy failed.")); };
+  const apply = document.createElement("button");
+  apply.className = "fix-btn fix-btn-alt";
+  apply.textContent = "Put in editor";
+  apply.onclick = () => { codeInput.value = code; codeInput.dispatchEvent(new Event("input")); flash("Code placed in the editor. Click Analyze Code to re-check it."); };
+  content.appendChild(label); content.appendChild(pre); content.appendChild(btn); content.appendChild(apply);
+  const chat = document.getElementById("chatMessages");
+  chat.scrollTop = chat.scrollHeight;
 }

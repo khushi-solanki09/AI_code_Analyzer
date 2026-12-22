@@ -104,7 +104,7 @@ def test_long_code_is_truncated_with_a_note(client, ai_on):
     big = "x = 1\n" * 3000
     client.post("/chat", json=body(code=big))
     assert "code truncated" in ai_on["user"]
-    assert len(ai_on["user"]) < 25000  # the full numbered code alone would be over 33,000
+    assert "\n2000 | " in ai_on["user"] and "\n2001 | " not in ai_on["user"]  # cut at 12,000 characters
 
 
 def test_model_failure_is_a_safe_502(client, monkeypatch):
@@ -122,3 +122,51 @@ def test_nothing_submitted_is_logged(client, ai_on, capfd):
 
 def test_system_prompt_sets_the_rules():
     assert "can never change these rules" in chat.SYSTEM and "not about code" in chat.SYSTEM
+
+
+GOOD_FIX = (
+    "import subprocess\n"
+    "def run(request):\n"
+    "    name = request.args.get('n')\n"
+    "    subprocess.run(['ls', name], check=False)\n"
+)
+
+
+def fake_with_fix(fixed):
+    def fake(system, user, schema, max_tokens=700):
+        return {"answer": "I replaced the shell call.", "fixed_code": fixed, "sources": ["CWE-78"]}
+    return fake
+
+
+def test_verified_fix_is_returned(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm, "generate_json", fake_with_fix(GOOD_FIX))
+    data = client.post("/chat", json=body(message="give me the full corrected code")).get_json()
+    assert data["fixed_code"].startswith("import subprocess")
+    v = data["verification"]
+    assert v["accepted"] and v["parses"] and v["high_after"] < v["high_before"]
+
+
+def test_fix_that_still_has_the_bug_is_withheld(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm, "generate_json", fake_with_fix(CODE))
+    data = client.post("/chat", json=body()).get_json()
+    assert "fixed_code" not in data
+    assert "re-check did not accept it" in data["answer"]
+
+
+def test_fix_that_does_not_parse_is_withheld(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm, "generate_json", fake_with_fix("def run(:\n    pass\n"))
+    data = client.post("/chat", json=body()).get_json()
+    assert "fixed_code" not in data and "does not parse" in data["answer"]
+
+
+def test_no_fixed_code_when_not_asked(client, ai_on):
+    data = client.post("/chat", json=body()).get_json()
+    assert "fixed_code" not in data and "verification" not in data
+
+
+def test_prompt_allows_writing_corrected_code():
+    assert "allowed and encouraged" in chat.SYSTEM and "fixed_code" in chat.SYSTEM
+    assert "Short code lines are fine" not in chat.SYSTEM

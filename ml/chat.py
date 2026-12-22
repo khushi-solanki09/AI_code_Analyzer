@@ -12,20 +12,23 @@ text that the page escapes, and nothing here is logged.
 import re
 
 from ml import llm
+from ml.bug_detector import detect_bugs
 from ml.rag import retriever
 
-MAX_CODE_CHARS = 8000
+MAX_CODE_CHARS = 12000
 MAX_FINDINGS = 25
 MAX_QUESTION = 1000
 MAX_TURNS = 6
 MAX_TURN_CHARS = 600
 MAX_ENTRY_CHARS = 1000
+SYNTAX_RULE = 74  # 'Syntax error' (Python)
 TAGS = r"</?\s*(untrusted_code|chat_history|user_question)\s*>"
 
 SCHEMA = {
     "type": "object",
     "properties": {
         "answer": {"type": "string", "maxLength": 1800},
+        "fixed_code": {"type": "string", "maxLength": 14000},
         "sources": {"type": "array", "items": {"type": "string", "maxLength": 40}, "maxItems": 5},
     },
     "required": ["answer", "sources"],
@@ -44,8 +47,13 @@ SYSTEM = (
     "is a weak signal (its accuracy is given in the analysis). You have not run the code.\n"
     "4. If a question is not about code, security or software quality, say you can only help with this code and its "
     "analysis, and suggest a related question.\n"
-    "5. Be concise: under 180 words unless the user asks for detail. Plain text, no tables. Short code lines are fine.\n"
-    "6. sources: ids of the reference entries you used, copied exactly (empty list if none)."
+    "5. Be concise: under 180 words in answer unless the user asks for detail. Plain text, no tables.\n"
+    "6. Writing corrected code for the user's own code is allowed and encouraged. If the user asks for a corrected, "
+    "fixed, full, rewritten or 'good' version, put the COMPLETE corrected program in fixed_code: the whole file, same "
+    "language, same behaviour, changing only what is needed to remove the problems, with a short comment where you fix "
+    "something. Use answer for a brief summary of what you changed. Otherwise leave fixed_code as an empty string. "
+    "If the code was truncated, leave fixed_code empty and say the code was too long to rewrite in full.\n"
+    "7. sources: ids of the reference entries you used, copied exactly (empty list if none)."
 )
 
 
@@ -129,16 +137,38 @@ def build_prompt(message, history, code, language, bugs, complexity, classificat
     ])
 
 
-def answer_question(message, history, code, language, bugs, complexity, classification, get_retriever=None):
+def verify_fix(fixed_code, language, bugs_before):
+    """Re-run the analyzer on the model's code. Accepted when it parses, has no more HIGH findings than
+    before, and has strictly fewer findings or fewer HIGH ones."""
+    after = detect_bugs(fixed_code, language)
+    high = lambda items: sum(1 for b in items if b.get("severity") == "HIGH")  # noqa: E731
+    parses = not any(b.get("rule_id") == SYNTAX_RULE for b in after)
+    h0, h1, t0, t1 = high(bugs_before), high(after), len(bugs_before), len(after)
+    accepted = parses and h1 <= h0 and (h1 < h0 or t1 < t0)
+    return {"accepted": accepted, "parses": parses, "high_before": h0, "high_after": h1, "total_before": t0, "total_after": t1}
+
+
+def answer_question(message, history, code, language, bugs, complexity, classification, get_retriever=None, language_key=None):
     """Return {'answer', 'sources', 'source_titles'}. Raises llm.LLMError on any model failure."""
     if not llm.available():
         raise llm.LLMError("No AI provider is configured.")
     entries = retrieve(message, bugs, get_retriever)
     prompt = build_prompt(message, clean_history(history), code, language, bugs, complexity, classification, entries)
-    result = llm.generate_json(SYSTEM, prompt, SCHEMA, max_tokens=900)
+    result = llm.generate_json(SYSTEM, prompt, SCHEMA, max_tokens=4000)
     known = {e["id"]: e["title"] for e in entries}
     cited = []
     for s in result["sources"]:
         if s in known and s not in cited:
             cited.append(s)
-    return {"answer": result["answer"], "sources": cited, "source_titles": {s: known[s] for s in cited}}
+    out = {"answer": result["answer"], "sources": cited, "source_titles": {s: known[s] for s in cited}}
+    fixed = (result.get("fixed_code") or "").strip("\n")
+    if fixed.strip():
+        check = verify_fix(fixed, language_key or language, bugs)
+        if check["accepted"]:
+            out["fixed_code"], out["verification"] = fixed, check
+        else:
+            out["answer"] += "\n\n(I wrote a corrected version, but the analyzer's re-check did not accept it: " \
+                "%s, HIGH findings %d -> %d, total %d -> %d. So I am not showing it. Ask again or fix it step by step.)" % (
+                    "it parses" if check["parses"] else "it does not parse", check["high_before"], check["high_after"],
+                    check["total_before"], check["total_after"])
+    return out
