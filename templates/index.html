@@ -142,13 +142,16 @@
       <div class="chat-title-wrap">
         <span class="chat-icon">🤖</span>
         <span class="chat-title">Ask about your analysis</span>
-        <span style="font-size:11px;color:var(--text-dim);margin-left:10px">Rule-based helper: answers come from your analysis results, not from an AI model</span>
+        <span style="font-size:11px;color:var(--text-dim);margin-left:10px">Rule-based helper by default: answers come from your analysis results, not from an AI model</span>
       </div>
+      <label class="opt-check" id="aiChatToggle" style="display:none;align-items:center;margin-left:auto" title="Sends your code (first 8,000 characters), the analysis and your question to Google's Gemini service. On the free tier Google may use it to improve its products.">
+        <input type="checkbox" id="aiChatBox"/><span class="checkmark"></span>Chat with Gemini AI (sends your code to Google)
+      </label>
     </div>
     <div class="chat-messages" id="chatMessages">
       <div class="bubble ai">
         <div class="bubble-avatar">AI</div>
-        <div class="bubble-content">Analyze your code first, then ask about the results: bugs, complexity, security findings, quality score, or how to improve. I read your analysis and reply with fixed, rule-based answers. I am not an AI model.</div>
+        <div class="bubble-content">Analyze your code first, then ask about the results: bugs, complexity, security findings, quality score, or how to improve. By default I reply with fixed, rule-based answers and I am not an AI model. If the server has an AI key, a switch above lets you chat with Gemini instead.</div>
       </div>
     </div>
     <div class="chat-input-row">

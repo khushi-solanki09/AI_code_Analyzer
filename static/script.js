@@ -402,6 +402,11 @@ function sendChat() {
     return;
   }
 
+  if (aiChatOn()) { askGemini(question); return; }
+  ruleBasedReply(question);
+}
+
+function ruleBasedReply(question) {
   const q = question.toLowerCase();
   const d = lastData;
   const c = d.complexity;
@@ -520,6 +525,23 @@ function sendChat() {
 
     addBubble(`Here is a quick summary of your code:<br><br>Score: <b>${qs}/100</b> &nbsp;|&nbsp; Bugs: <b>${bugs.length}</b> &nbsp;|&nbsp; ML hint: <b>${escapeHtml(d.classification.verdict)}</b><br><br>${tips.length > 0 ? "Recommended actions: " + tips.join(", ") + "." : "Code looks clean overall!"}<br><br>Try asking: <i>'how to optimize'</i>, <i>'what bugs'</i>, <i>'security check'</i>, or <i>'explain my code'</i>`, "ai");
   }
+}
+
+// Plain-text bubble for AI replies: built with textContent, so nothing the model says can become markup.
+function addTextBubble(text, type) {
+  const chat = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = `bubble ${type}`;
+  const avatar = document.createElement("div");
+  avatar.className = "bubble-avatar";
+  avatar.textContent = type === "ai" ? "AI" : "U";
+  const content = document.createElement("div");
+  content.className = "bubble-content plain";
+  content.textContent = text;
+  div.appendChild(avatar); div.appendChild(content);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return content;
 }
 
 function addBubble(text, type) {
@@ -664,7 +686,12 @@ let aiAvailable = false;
 let aiConsent = false;
 const aiResults = {};   // "rule:line" -> {state, data|error}
 
-fetch("/ai-status").then(r => r.json()).then(d => { aiAvailable = !!d.available; if (lastData) showTab(currentTab); }).catch(() => {});
+fetch("/ai-status").then(r => r.json()).then(d => {
+  aiAvailable = !!d.available;
+  const box = document.getElementById("aiChatToggle");
+  if (box) box.style.display = aiAvailable ? "flex" : "none";
+  if (lastData) showTab(currentTab);
+}).catch(() => {});
 
 function aiKey(bug) { return bug.rule_id + ":" + bug.line; }
 
@@ -721,4 +748,39 @@ async function explainWithAI(ruleId, line) {
     aiResults[key] = { state: "error", error: "Could not reach the server." };
   }
   showTab(currentTab);
+}
+
+
+// ---- AI CHAT (optional; falls back to the rule-based helper) ----
+const chatHistory = [];   // [{role, text}], kept only in this page
+
+function aiChatOn() {
+  const box = document.getElementById("aiChatBox");
+  return aiAvailable && box && box.checked;
+}
+
+async function askGemini(question) {
+  const content = addTextBubble("Thinking...", "ai");
+  try {
+    const resp = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: codeInput.value, language: selectedLanguage, message: question,
+        history: chatHistory.slice(-6), consent: true
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "The AI chat failed.");
+    let text = data.answer;
+    if (data.sources && data.sources.length) {
+      text += "\n\nSources: " + data.sources.map(id => id + (data.source_titles && data.source_titles[id] ? " (" + data.source_titles[id] + ")" : "")).join("; ");
+    }
+    content.textContent = text;
+    chatHistory.push({ role: "user", text: question }, { role: "assistant", text: data.answer });
+  } catch (e) {
+    content.parentElement.remove();
+    addTextBubble((e.message || "The AI chat failed.") + " Using the rule-based helper for this question instead.", "ai");
+    ruleBasedReply(question);
+  }
 }

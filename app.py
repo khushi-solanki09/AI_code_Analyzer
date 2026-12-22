@@ -30,6 +30,7 @@ from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from ml import chat as ai_chat
 from ml import llm
 from ml.autofix import autofix
 from ml.bug_detector import detect_bugs, get_bug_summary, rules_for
@@ -43,6 +44,7 @@ MAX_BODY_BYTES = 256 * 1024      # hard limit on the whole request
 
 DEFAULT_ANALYZE_LIMIT = "30 per minute;500 per day"
 DEFAULT_EXPLAIN_LIMIT = "6 per minute;100 per day"
+DEFAULT_CHAT_LIMIT = "10 per minute;150 per day"
 _REQUEST_ID_OK = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 log = logging.getLogger("analyzer")
@@ -150,6 +152,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
         rate_limit_enabled = os.environ.get("RATE_LIMIT_ENABLED", "1") != "0"
     analyze_limit = analyze_limit or os.environ.get("ANALYZE_RATE_LIMIT", DEFAULT_ANALYZE_LIMIT)
     explain_limit = os.environ.get("EXPLAIN_RATE_LIMIT", DEFAULT_EXPLAIN_LIMIT)
+    chat_limit = os.environ.get("CHAT_RATE_LIMIT", DEFAULT_CHAT_LIMIT)
     limiter = Limiter(
         get_remote_address,
         app=app,
@@ -279,6 +282,35 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
             answer = explain_finding(finding, opts["code"], DISPLAY_NAMES[opts["language"]])
         except llm.LLMError as exc:
             log.warning("explain_failed", extra={"request_id": g.get("request_id", "-"), "reason": str(exc)[:120]})
+            return jsonify({"error": "The AI service could not answer right now. Please try again later."}), 502
+        return jsonify(answer)
+
+    @app.route("/chat", methods=["POST"])
+    @limiter.limit(chat_limit)
+    def chat():
+        """AI answer about the analysis of the submitted code. Needs the caller's explicit consent."""
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or data.get("consent") is not True:
+            raise BadRequest("Please accept that your code and question are sent to the AI provider.")
+        opts = _parse_request()
+        message = data.get("message")
+        if not isinstance(message, str) or not message.strip():
+            raise BadRequest("'message' must be a non-empty string.")
+        if len(message) > ai_chat.MAX_QUESTION:
+            raise BadRequest("Question is too long. The limit is %d characters." % ai_chat.MAX_QUESTION, 413)
+        history = data.get("history", [])
+        if not isinstance(history, list):
+            raise BadRequest("'history' must be a list.")
+        if not llm.available():
+            return jsonify({"error": "AI chat is not switched on for this server."}), 503
+        code, language = opts["code"], opts["language"]
+        bugs = detect_bugs(code, language)
+        complexity = analyze_complexity(code, language)
+        classification = classify_code(code, DISPLAY_NAMES[language])
+        try:
+            answer = ai_chat.answer_question(message, history, code, DISPLAY_NAMES[language], bugs, complexity, classification)
+        except llm.LLMError as exc:
+            log.warning("chat_failed", extra={"request_id": g.get("request_id", "-"), "reason": str(exc)[:120]})
             return jsonify({"error": "The AI service could not answer right now. Please try again later."}), 502
         return jsonify(answer)
 

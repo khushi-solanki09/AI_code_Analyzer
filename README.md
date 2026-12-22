@@ -147,6 +147,8 @@ Set `GEMINI_API_KEY` in the environment (never in a file). Without a key nothing
 - Limits: `EXPLAIN_RATE_LIMIT` (default `6 per minute;100 per day` per IP) and `LLM_DAILY_LIMIT` (200 model calls per process per day).
 - AI text can be wrong. The page labels it as generated text to check.
 
+`POST /chat` with `{"message", "code", "language", "history", "consent": true}` answers a question about the analysis. The server re-runs the analyzer itself and gives the model the findings, metrics, ML hint (with its measured accuracy), the nearest CWE/OWASP entries for the question and the first 8,000 characters of the code. `history` keeps the last 6 turns. Same safeguards as `/explain` (consent, quoted untrusted data, no tools, escaped plain-text reply, nothing logged); limit `CHAT_RATE_LIMIT` (default `10 per minute;150 per day`). In the page, a switch in the chat header turns Gemini chat on; if it is off, or the AI call fails, the rule-based helper answers as before.
+
 ### Operations
 
 | Setting (environment variable) | Meaning | Default |
