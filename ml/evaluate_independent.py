@@ -22,7 +22,6 @@ import re
 import warnings
 
 import numpy as np
-import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from ml.bug_detector import detect_bugs
@@ -96,6 +95,8 @@ def strip_fence(code):
 
 
 def synthetic():
+    import pandas as pd
+
     d = pd.read_csv(os.path.join(DIR, "synthetic_multilang.csv"))
     d["lang"] = d.code.str.extract(r"^```\s*([A-Za-z+#]+)")[0].str.lower()
     d["body"] = d.code.map(strip_fence)
@@ -135,6 +136,8 @@ def rule_engine(d):
 
 
 def main():
+    import pandas as pd
+
     result = {"note": "synthetic set = AI-written code; devign = real C; java_small = provenance unknown", "classifier": {}}
     d = synthetic()
     for lang in ("python", "javascript", "java", "c++"):

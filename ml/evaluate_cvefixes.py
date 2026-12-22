@@ -17,7 +17,6 @@ import os
 import warnings
 
 import numpy as np
-import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics.pairwise import cosine_similarity
@@ -33,6 +32,8 @@ OUT = os.path.join(HERE, "metrics_cvefixes.json")
 
 
 def load(name):
+    import pandas as pd
+
     d = pd.read_parquet(os.path.join(DIR, name + ".parquet"))
     code = ["\n".join(a) for a in d["raw_lines"]]
     y = np.array([0 if len(a) and np.max(a) else 1 for a in d["label"]])  # 0 = vulnerable
