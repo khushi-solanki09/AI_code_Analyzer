@@ -138,6 +138,12 @@ def _parse_request():
     }
 
 
+def health_score(quality, summary):
+    """Overall health: code quality minus points for findings, so serious problems cannot hide behind
+    tidy code. Every HIGH costs 12 points, MEDIUM 5, LOW 1 (never below 0)."""
+    return max(0, round(quality - 12 * summary["high"] - 5 * summary["medium"] - summary["low"]))
+
+
 def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
     """Build the Flask app. Arguments override the environment (used by tests)."""
     _setup_logging()
@@ -236,6 +242,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
             "complexity": complexity,
             "classification": classification,
             "language": DISPLAY_NAMES[language],
+            "health_score": health_score(complexity["quality_score"], bug_summary) if opts["run_complex"] else None,
             "rules_checked": len(rules_for(language)),
             "modules_run": {
                 "bug": opts["run_bug"],

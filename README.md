@@ -18,7 +18,8 @@ Everything runs locally on the server. There are no calls to external APIs.
 | Complexity | Time and space estimate (static, heuristic) plus standard metrics: cyclomatic complexity, cognitive complexity (SonarSource method), Halstead volume and the maintainability index, for Python, JavaScript, Java and C++ |
 | Auto-fix (Python) | `POST /fix` and the "Auto-fix my code" button apply 17 kinds of fix to the source text. Each fix is applied on its own and checked: the code must still parse, the finding it targets must go away and no new high-severity finding may appear. You get a unified diff |
 | ML vulnerability hint | One model per language, trained on independent vulnerability datasets (see below). It is a hint with a stated accuracy, not a detector |
-| Ask about your analysis | A keyword-based helper that reads the latest analysis and answers from it. It is not an AI model |
+| Ask about your analysis | A keyword-based helper that reads the latest analysis and answers from it. It is not an AI model. With a Gemini key a switch turns on an AI chat instead (see Optional AI features below) |
+| Interface | Editor-style page: syntax-highlighted code with findings underlined on the exact lines, a hover card per finding, a dashboard (health score, severity donut, OWASP bars), a Problems list you can filter and click to jump to the line, light and dark themes, and motion (animated counters and charts, a scan animation while analyzing) that switches off for people who prefer reduced motion. Plain HTML, CSS and JavaScript, no build step |
 
 The browser also guesses the language from the code and warns if it does not match the selected tab. That check is a simple pattern test, not a parser.
 
@@ -127,6 +128,7 @@ This evaluation found a real bug (a tree-sitter predicate placed outside its pat
 - `code` is required, a string, at most 50,000 characters.
 - `language` is one of Python, JavaScript, Java, C++, SQL (default Python).
 - The four `run_*` options are optional booleans (default true).
+- `health_score` is the code-quality score minus points for findings (HIGH 12, MEDIUM 5, LOW 1, never below 0), so serious problems cannot hide behind tidy code. It is `null` when the Complexity module is off.
 - Each finding has `severity`, `category`, `message`, `fix`, `line`, `engine` and, for security rules, `cwe` and `owasp`.
 - `classification` holds `verdict` ("Likely Vulnerable", "Likely Safe" or "N/A"), `confidence`, `risk_score`, `expected_accuracy`, `validated_on_real_code` and a `note`.
 

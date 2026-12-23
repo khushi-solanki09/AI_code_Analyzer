@@ -85,3 +85,25 @@ def test_wrong_method_and_missing_page_are_json(client):
 
 def test_debug_mode_is_off_by_default():
     assert app.debug is False
+
+
+def test_health_score_punishes_serious_findings(client):
+    clean = post(client, {"code": "def add(a, b):\n    return a + b\n", "language": "Python"}).get_json()
+    assert clean["health_score"] == clean["complexity"]["quality_score"]
+    bad = post(client, {"code": "def run(s):\n    return eval(s)\n", "language": "Python"}).get_json()
+    assert bad["bug_summary"]["high"] >= 1
+    assert bad["health_score"] <= bad["complexity"]["quality_score"] - 12
+
+
+def test_health_score_never_negative_and_null_without_complexity(client):
+    code = "x = eval(a)\ny = eval(b)\nz = eval(c)\nw = eval(d)\nv = eval(e)\nu = eval(f)\nt = eval(g)\n"
+    r = post(client, {"code": code, "language": "Python"}).get_json()
+    assert r["health_score"] == 0
+    r = post(client, {"code": code, "language": "Python", "run_complex": False}).get_json()
+    assert r["health_score"] is None
+
+
+def test_home_page_has_the_editor_and_chat_pane(client):
+    html = client.get("/").get_data(as_text=True)
+    for needle in ('id="codeInput"', 'id="chatPane"', 'id="themeBtn"', 'id="tabInk"', "/static/script.js"):
+        assert needle in html
