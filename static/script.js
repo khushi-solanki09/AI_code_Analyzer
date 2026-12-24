@@ -8,7 +8,7 @@ let selectedLanguage = "Python";
 let lastData = null;
 let currentTab = "overview";
 let bugFilter = "ALL";
-const TAB_ORDER = ["overview", "bugs", "complexity", "security", "classifier", "chat"];
+const TAB_ORDER = ["overview", "bugs", "complexity", "security", "classifier", "history", "chat"];
 const FILE_EXT = { "Python": "py", "JavaScript": "js", "Java": "java", "C++": "cpp", "SQL": "sql" };
 const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -245,6 +245,7 @@ function switchTab(btn, tabName) {
   document.getElementById("chatPane").hidden = !chat;
   document.getElementById("resultBody").hidden = chat;
   if (chat) document.getElementById("chatInput").focus();
+  else if (tabName === "history") renderHistory();
   else if (lastData) showTab(tabName);
 }
 
@@ -307,17 +308,19 @@ async function analyzeCode() {
   try {
     const response = await fetch("/analyze", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         code,
         language: selectedLanguage,
         run_bug:      document.getElementById("chkBug").checked,
         run_complex:  document.getElementById("chkComplex").checked,
         run_security: document.getElementById("chkSec").checked,
-        run_ml:       document.getElementById("chkML").checked
+        run_ml:       document.getElementById("chkML").checked,
+        save:         !!authUser && document.getElementById("chkSave").checked
       })
     });
     const data = await response.json();
+    if (response.status === 401 && authUser) { setAuth(null, null); throw new Error("Your login expired. Please log in again."); }
     if (!response.ok) throw new Error(data.error || "Analysis failed.");
     lastData = data;
     lastFix = null;
@@ -327,7 +330,9 @@ async function analyzeCode() {
     freshMarks = true;
     stalePill.hidden = true;
     renderEditor();
-    if (currentTab !== "chat") showTab(currentTab);
+    if (data.saved_id) flash("Saved to your history.");
+    if (currentTab === "history") renderHistory();
+    else if (currentTab !== "chat") showTab(currentTab);
   } catch (error) {
     if (currentTab !== "chat") resultBody.innerHTML = `<div class="rcard"><p class="c-red">Error: ${escapeHtml(error.message)}</p></div>`;
     else flash("Error: " + error.message);
@@ -989,3 +994,146 @@ function appendFixedCode(content, code, v) {
 // ---- START ----
 renderEditor();
 moveInk();
+
+
+// ---- ACCOUNT: login, history ----
+let authToken = null, authUser = null, authMode = "login";
+try { authToken = sessionStorage.getItem("token"); } catch (e) { /* storage blocked: stay logged out after reload */ }
+
+function authHeaders(extra) {
+  const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
+  if (authToken) h["Authorization"] = "Bearer " + authToken;
+  return h;
+}
+
+function setAuth(token, user) {
+  authToken = token; authUser = user;
+  try { if (token) sessionStorage.setItem("token", token); else sessionStorage.removeItem("token"); } catch (e) { /* ignore */ }
+  renderAuthBox();
+  if (currentTab === "history") renderHistory();
+}
+
+function renderAuthBox() {
+  const box = document.getElementById("authBox");
+  box.textContent = "";
+  if (authUser) {
+    const who = document.createElement("span");
+    who.className = "auth-user"; who.textContent = authUser.email; who.title = "Logged in";
+    const out = document.createElement("button");
+    out.className = "auth-btn"; out.textContent = "Log out"; out.onclick = () => { setAuth(null, null); flash("Logged out."); };
+    box.appendChild(who); box.appendChild(out);
+  } else {
+    const inn = document.createElement("button");
+    inn.className = "auth-btn"; inn.textContent = "Log in"; inn.onclick = () => openAuth("login");
+    box.appendChild(inn);
+  }
+  document.getElementById("saveLabel").style.display = authUser ? "inline-flex" : "none";
+  if (!authUser) document.getElementById("chkSave").checked = false;
+}
+
+function openAuth(mode) {
+  authMode = mode || "login";
+  paintAuthModal();
+  document.getElementById("authModal").hidden = false;
+  document.getElementById("authEmail").focus();
+}
+function closeAuth() { document.getElementById("authModal").hidden = true; document.getElementById("authPass").value = ""; }
+function switchAuth() { authMode = authMode === "login" ? "register" : "login"; paintAuthModal(); return false; }
+function paintAuthModal() {
+  const reg = authMode === "register";
+  document.getElementById("authTitle").textContent = reg ? "Create an account" : "Log in";
+  document.getElementById("authSubmit").textContent = reg ? "Create account" : "Log in";
+  document.getElementById("authSwitchText").textContent = reg ? "Already have an account?" : "New here?";
+  document.getElementById("authSwitchLink").textContent = reg ? "Log in" : "Create an account";
+  document.getElementById("authPass").autocomplete = reg ? "new-password" : "current-password";
+  document.getElementById("authErr").textContent = "";
+}
+
+async function submitAuth(ev) {
+  ev.preventDefault();
+  const err = document.getElementById("authErr"), btn = document.getElementById("authSubmit");
+  err.textContent = ""; btn.disabled = true;
+  try {
+    const resp = await fetch(authMode === "register" ? "/auth/register" : "/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("authEmail").value, password: document.getElementById("authPass").value })
+    });
+    const data = await resp.json();
+    if (!resp.ok) { err.textContent = data.error || "Something went wrong."; return false; }
+    setAuth(data.token, data.user);
+    closeAuth();
+    flash(authMode === "register" ? "Account created. You are logged in." : "Logged in.");
+  } catch (e) {
+    err.textContent = "Could not reach the server.";
+  } finally { btn.disabled = false; }
+  return false;
+}
+
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("authModal").hidden) closeAuth(); });
+document.getElementById("authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeAuth(); });
+
+async function renderHistory() {
+  const body = document.getElementById("resultBody");
+  if (!authUser) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-spin-wrap"><span class="empty-icon">&#128274;</span></div>
+      <p class="empty-title">Your private history</p>
+      <p class="empty-sub">Log in to keep past analyses. Tick "Save to my history" before you analyze; nothing is saved otherwise.</p>
+      <p style="margin-top:14px"><button class="fix-btn" onclick="openAuth('login')">Log in or sign up</button></p></div>`;
+    return;
+  }
+  body.innerHTML = `<div class="empty-state"><div class="spinner"></div><p class="empty-sub">Loading your history...</p></div>`;
+  try {
+    const resp = await fetch("/history", { headers: authHeaders() });
+    const data = await resp.json();
+    if (resp.status === 401) { setAuth(null, null); return; }
+    if (!resp.ok) throw new Error(data.error || "Could not load history.");
+    if (currentTab !== "history") return;
+    if (!data.items.length) {
+      body.innerHTML = `<div class="empty-state"><p class="empty-title">Nothing saved yet</p><p class="empty-sub">Tick "Save to my history" next to the Analyze button, then analyze some code.</p></div>`;
+      return;
+    }
+    body.innerHTML = `<div class="rcard"><div class="rcard-title c-purple">Saved analyses · ${Number(data.total)}</div><p class="bug-msg" style="margin:0">Only you can see these. Open one to load its code back into the editor.</p></div>` +
+      data.items.map((it, i) => `<div class="rcard hist-card" style="--i:${Math.min(i, 10)}">
+        <div class="hist-top"><b>${escapeHtml(it.language)}</b><span class="bug-meta">${escapeHtml(new Date(it.created_at).toLocaleString())}</span></div>
+        <div class="hist-stats">
+          <span>health <b>${it.health === null ? "n/a" : Number(it.health)}</b></span>
+          <span class="c-red">${Number(it.high)} high</span><span class="c-yellow">${Number(it.medium)} medium</span><span class="c-green">${Number(it.low)} low</span>
+          <span>${escapeHtml(it.verdict)}</span></div>
+        <div class="fix-actions"><button class="fix-btn" onclick="openSaved(${Number(it.id)})">Open</button>
+          <button class="fix-btn fix-btn-alt" onclick="deleteSaved(${Number(it.id)})">Delete</button></div></div>`).join("");
+  } catch (e) {
+    if (currentTab === "history") body.innerHTML = `<div class="rcard"><p class="c-red">${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+async function openSaved(id) {
+  try {
+    const resp = await fetch("/history/" + Number(id), { headers: authHeaders() });
+    const item = await resp.json();
+    if (!resp.ok) throw new Error(item.error || "Could not open it.");
+    document.querySelectorAll(".ltab").forEach(b => { if (b.textContent.trim() === item.language) { b.click(); } });
+    setCode(item.code);
+    document.getElementById("chkSave").checked = false;   // do not save it a second time
+    activateTab("overview");
+    analyzeCode();
+  } catch (e) { flash(e.message); }
+}
+
+async function deleteSaved(id) {
+  if (!window.confirm("Delete this saved analysis?")) return;
+  try {
+    const resp = await fetch("/history/" + Number(id), { method: "DELETE", headers: authHeaders() });
+    if (!resp.ok) throw new Error((await resp.json()).error || "Could not delete it.");
+    flash("Deleted.");
+    renderHistory();
+  } catch (e) { flash(e.message); }
+}
+
+(async function restoreLogin() {
+  renderAuthBox();
+  if (!authToken) return;
+  try {
+    const resp = await fetch("/auth/me", { headers: authHeaders() });
+    if (resp.ok) setAuth(authToken, await resp.json()); else setAuth(null, null);
+  } catch (e) { /* offline: stay logged out */ }
+})();

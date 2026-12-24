@@ -262,3 +262,24 @@ Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 ## Author
 
 Khushi Singh Solanki
+
+## Accounts and private history
+
+Optional. The analyzer works without logging in. With an account you can keep a private history.
+
+- `POST /auth/register`, `POST /auth/login` return a JWT (HS256, 60 min by default). `GET /auth/me` shows who you are.
+- `POST /analyze` with `"save": true` (and a valid token) stores the code and findings. Nothing is saved otherwise.
+- `GET /history`, `GET /history/<id>`, `DELETE /history/<id>` are owner-only.
+- Passwords are stored as scrypt hashes. Code, passwords and tokens are never logged.
+- In the UI: Log in, tick "Save to my history (stores this code)", open the History tab. The token is kept in `sessionStorage`, so it is gone when the tab closes.
+
+Environment variables (set them on the host, never in files):
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | PostgreSQL URL in production. Default is a local SQLite file in `instance/`. |
+| `JWT_SECRET` | Signing key. Without it a random key is made per process, so logins reset on restart. |
+| `JWT_TTL_MINUTES` | Token lifetime (default 60). |
+| `AUTH_RATE_LIMIT` | Default `10 per minute;100 per day`. |
+
+There are no database migrations yet: tables are created on first use.

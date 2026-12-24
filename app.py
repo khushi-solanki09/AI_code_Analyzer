@@ -27,9 +27,12 @@ import uuid
 from flask import Flask, g, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import auth
+from db import Database
 from ml import chat as ai_chat
 from ml import llm
 from ml.autofix import autofix
@@ -45,6 +48,7 @@ MAX_BODY_BYTES = 256 * 1024      # hard limit on the whole request
 DEFAULT_ANALYZE_LIMIT = "30 per minute;500 per day"
 DEFAULT_EXPLAIN_LIMIT = "6 per minute;100 per day"
 DEFAULT_CHAT_LIMIT = "10 per minute;150 per day"
+DEFAULT_AUTH_LIMIT = "10 per minute;100 per day"
 _REQUEST_ID_OK = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 log = logging.getLogger("analyzer")
@@ -102,9 +106,9 @@ class BadRequest(Exception):
         self.status = status
 
 
-def _flag(data, key):
-    """Optional boolean option, True when missing."""
-    value = data.get(key, True)
+def _flag(data, key, default=True):
+    """Optional boolean option, `default` when missing."""
+    value = data.get(key, default)
     if not isinstance(value, bool):
         raise BadRequest("'%s' must be true or false." % key)
     return value
@@ -135,6 +139,7 @@ def _parse_request():
         "run_complex": _flag(data, "run_complex"),
         "run_security": _flag(data, "run_security"),
         "run_ml": _flag(data, "run_ml"),
+        "save": _flag(data, "save", default=False),
     }
 
 
@@ -144,7 +149,7 @@ def health_score(quality, summary):
     return max(0, round(quality - 12 * summary["high"] - 5 * summary["medium"] - summary["low"]))
 
 
-def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
+def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, database_url=None):
     """Build the Flask app. Arguments override the environment (used by tests)."""
     _setup_logging()
     app = Flask(__name__)
@@ -159,6 +164,11 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
     analyze_limit = analyze_limit or os.environ.get("ANALYZE_RATE_LIMIT", DEFAULT_ANALYZE_LIMIT)
     explain_limit = os.environ.get("EXPLAIN_RATE_LIMIT", DEFAULT_EXPLAIN_LIMIT)
     chat_limit = os.environ.get("CHAT_RATE_LIMIT", DEFAULT_CHAT_LIMIT)
+    auth_limit = os.environ.get("AUTH_RATE_LIMIT", DEFAULT_AUTH_LIMIT)
+    database = Database(database_url)
+    app.db = database
+    jwt_secret = auth.get_secret()
+    token_minutes = int(os.environ.get("JWT_TTL_MINUTES", "60") or 60)
     limiter = Limiter(
         get_remote_address,
         app=app,
@@ -205,6 +215,11 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
         """Analyze code with the modules the caller switched on."""
         opts = _parse_request()
         code, language = opts["code"], opts["language"]
+        user_id = None
+        if opts["save"]:
+            user_id = current_user_id()
+            if user_id is None:
+                raise BadRequest("Log in to save an analysis to your history.", 401)
 
         # 1. Bug detection (also used for the security-only view)
         if opts["run_bug"] or opts["run_security"]:
@@ -236,7 +251,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
         else:
             classification = {"verdict": "N/A", "confidence": 0, "risk_score": 0, "note": "ML hint was switched off for this request."}
 
-        return jsonify({
+        result = {
             "bugs": bugs,
             "bug_summary": bug_summary,
             "complexity": complexity,
@@ -250,7 +265,91 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None):
                 "complexity": opts["run_complex"],
                 "ml": opts["run_ml"],
             },
-        })
+        }
+        if user_id is not None:
+            result["saved_id"] = database.save_analysis(user_id, DISPLAY_NAMES[language], code, result)
+        return jsonify(result)
+
+    # ===== ACCOUNTS AND HISTORY =====
+    def current_user_id():
+        """The id inside a valid bearer token whose user still exists, else None."""
+        token = auth.bearer_token(request.headers.get("Authorization"))
+        user_id = auth.read_token(token, jwt_secret) if token else None
+        if user_id is None or database.user_by_id(user_id) is None:
+            return None
+        return user_id
+
+    def require_user():
+        user_id = current_user_id()
+        if user_id is None:
+            raise BadRequest("Please log in.", 401)
+        return user_id
+
+    def credentials():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise BadRequest("Request body must be a JSON object with 'email' and 'password'.")
+        return data
+
+    @app.route("/auth/register", methods=["POST"])
+    @limiter.limit(auth_limit)
+    def register():
+        data = credentials()
+        email = auth.clean_email(data.get("email"))
+        if email is None:
+            raise BadRequest("Please enter a valid email address.")
+        problem = auth.password_problem(data.get("password"))
+        if problem:
+            raise BadRequest(problem)
+        if database.user_by_email(email) is not None:
+            raise BadRequest("That email is already registered. Try logging in.", 409)
+        try:
+            user_id = database.create_user(email, auth.hash_password(data["password"]))
+        except IntegrityError:  # two sign-ups with the same email at the same moment
+            raise BadRequest("That email is already registered. Try logging in.", 409) from None
+        token = auth.make_token(user_id, jwt_secret, token_minutes)
+        return jsonify({"token": token, "user": {"id": user_id, "email": email}}), 201
+
+    @app.route("/auth/login", methods=["POST"])
+    @limiter.limit(auth_limit)
+    def login():
+        data = credentials()
+        email = auth.clean_email(data.get("email"))
+        password = data.get("password")
+        user = database.user_by_email(email) if email and isinstance(password, str) else None
+        if not auth.verify_password(password if isinstance(password, str) else "", user.password_hash if user else None):
+            raise BadRequest("Invalid email or password.", 401)
+        return jsonify({"token": auth.make_token(user.id, jwt_secret, token_minutes),
+                        "user": {"id": user.id, "email": user.email}})
+
+    @app.route("/auth/me")
+    def me():
+        user = database.user_by_id(require_user())
+        return jsonify({"id": user.id, "email": user.email})
+
+    @app.route("/history")
+    def history():
+        user_id = require_user()
+        try:
+            limit = max(1, min(100, int(request.args.get("limit", 50))))
+            offset = max(0, int(request.args.get("offset", 0)))
+        except ValueError:
+            raise BadRequest("'limit' and 'offset' must be whole numbers.") from None
+        items, total = database.list_analyses(user_id, limit, offset)
+        return jsonify({"items": items, "total": total})
+
+    @app.route("/history/<int:analysis_id>")
+    def history_item(analysis_id):
+        item = database.get_analysis(require_user(), analysis_id)
+        if item is None:
+            raise BadRequest("Saved analysis not found.", 404)
+        return jsonify(item)
+
+    @app.route("/history/<int:analysis_id>", methods=["DELETE"])
+    def history_delete(analysis_id):
+        if not database.delete_analysis(require_user(), analysis_id):
+            raise BadRequest("Saved analysis not found.", 404)
+        return jsonify({"deleted": analysis_id})
 
     @app.route("/fix", methods=["POST"])
     @limiter.limit(analyze_limit)

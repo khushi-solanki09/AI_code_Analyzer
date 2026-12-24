@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .env
 ml/corpus/data/
+instance/
+*.db
