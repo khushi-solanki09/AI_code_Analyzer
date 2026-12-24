@@ -124,7 +124,7 @@ def validate(value, schema, path="answer"):
         if len(value) > schema.get("maxLength", MAX_STRING):
             value = value[: schema.get("maxLength", MAX_STRING)]
         if "enum" in schema and value not in schema["enum"]:
-            raise LLMError("%s: %r is not an allowed value" % (path, value))
+            raise LLMError("%s: not an allowed value" % path)
         return value
     if kind == "object":
         out = {}

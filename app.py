@@ -36,6 +36,7 @@ import auth
 import github_pr
 import jobs as jobs_module
 import metrics as metrics_module
+import safelog
 from db import Database
 from ml import chat as ai_chat
 from ml import llm
@@ -102,6 +103,22 @@ def _setup_logging():
     log.setLevel(os.environ.get("LOG_LEVEL", "INFO").upper())
     log.propagate = False
 
+
+
+# Sent with every response. The page uses inline event handlers, so scripts cannot be limited to 'self' without a
+# rewrite; the other directives still stop framing, <base> tricks, plugins, form posts elsewhere and data being sent
+# to any other origin by injected script.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
 
 
 class BadRequest(Exception):
@@ -191,6 +208,10 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     @app.after_request
     def finish_request(response):
         response.headers["X-Request-ID"] = g.get("request_id", "-")
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if request.endpoint not in ("static", "home"):
+            response.headers["Cache-Control"] = "no-store"     # results, history and tokens must not sit in caches
         if request.endpoint != "static":
             route = request.url_rule.rule if request.url_rule else "unmatched"
             metrics.observe_request(request.method, route, response.status_code,
@@ -265,7 +286,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
         except jobs_module.QueueFull:
             raise BadRequest("Too many jobs are waiting. Try again in a moment.", 503) from None
         except Exception:
-            app.logger.exception("could not queue job")
+            app.logger.error("could not queue job: %s", safelog.where(sys.exc_info()[1]))
             raise BadRequest("The job queue is unavailable right now.", 503) from None
         metrics.inc("jobs_submitted_total")
         response = jsonify({"job_id": job_id, "status": "queued", "status_url": "/jobs/" + job_id})
@@ -281,7 +302,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
         try:
             info = queue.status(job_id)
         except Exception:
-            app.logger.exception("could not read job")
+            app.logger.error("could not read job: %s", safelog.where(sys.exc_info()[1]))
             raise BadRequest("The job queue is unavailable right now.", 503) from None
         if info is None:
             raise BadRequest("Job not found or expired.", 404)
@@ -310,7 +331,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
         except jobs_module.QueueFull:
             raise BadRequest("Too many jobs are waiting. Try again in a moment.", 503) from None
         except Exception:
-            app.logger.exception("could not queue pull request review")
+            app.logger.error("could not queue pull request review: %s", safelog.where(sys.exc_info()[1]))
             raise BadRequest("The job queue is unavailable right now.", 503) from None
         return jsonify({"queued": True, "job_id": job_id}), 202
 
@@ -370,6 +391,18 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     def me():
         user = database.user_by_id(require_user())
         return jsonify({"id": user.id, "email": user.email})
+
+    @app.route("/auth/me", methods=["DELETE"])
+    @limiter.limit(auth_limit)
+    def delete_me():
+        """Delete the account and all saved history. Needs the password again."""
+        user_id = require_user()
+        password = credentials().get("password")
+        user = database.user_by_id(user_id)
+        if not isinstance(password, str) or not auth.verify_password(password, user.password_hash):
+            raise BadRequest("Wrong password.", 403)
+        database.delete_user(user_id)
+        return jsonify({"deleted": True})
 
     @app.route("/history")
     def history():
@@ -488,11 +521,13 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
 
     @app.errorhandler(Exception)
     def handle_unexpected(err):
-        # Log the exception type and request id, never the submitted code.
+        # Log the exception type, the places it passed and the request id. Never the message (parsers can quote
+        # the submitted code in it) and never the code.
         log.error("unhandled_error", extra={
             "request_id": g.get("request_id", "-"),
             "error_type": type(err).__name__,
-        }, exc_info=True)
+            "where": safelog.where(err),
+        })
         return jsonify({"error": "Something went wrong while analyzing the code."}), 500
 
     return app

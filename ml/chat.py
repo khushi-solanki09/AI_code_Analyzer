@@ -11,7 +11,7 @@ text that the page escapes, and nothing here is logged.
 
 import re
 
-from ml import llm
+from ml import llm, treesitter_engine
 from ml.bug_detector import detect_bugs
 from ml.rag import retriever
 
@@ -137,15 +137,35 @@ def build_prompt(message, history, code, language, bugs, complexity, classificat
     ])
 
 
-def verify_fix(fixed_code, language, bugs_before):
+MIN_KEPT = 0.5   # a rewrite must keep at least this share of the original's non-blank lines
+
+
+def _parses(code, language):
+    """True when `code` is syntactically valid. Python uses the analyzer's syntax rule; JavaScript, Java and C++
+    use the tree-sitter parse. SQL has no strict parser here, so it is only checked by the other conditions."""
+    if language == "python":
+        return not any(b.get("rule_id") == SYNTAX_RULE for b in detect_bugs(code, language))
+    if language in treesitter_engine.GRAMMARS:
+        return not treesitter_engine.Parsed(language, code).has_error
+    return True
+
+
+def verify_fix(fixed_code, language, bugs_before, original_code=None):
     """Re-run the analyzer on the model's code. Accepted when it parses, has no more HIGH findings than
-    before, and has strictly fewer findings or fewer HIGH ones."""
+    before, has strictly fewer findings or fewer HIGH ones, and (when the original is given) is not a
+    mere deletion: it keeps at least half of the original's non-blank lines."""
     after = detect_bugs(fixed_code, language)
     high = lambda items: sum(1 for b in items if b.get("severity") == "HIGH")  # noqa: E731
-    parses = not any(b.get("rule_id") == SYNTAX_RULE for b in after)
+    parses = _parses(fixed_code, language)
+    kept = True
+    if original_code is not None:
+        before_lines = sum(1 for line in original_code.splitlines() if line.strip())
+        after_lines = sum(1 for line in fixed_code.splitlines() if line.strip())
+        kept = after_lines >= MIN_KEPT * before_lines
     h0, h1, t0, t1 = high(bugs_before), high(after), len(bugs_before), len(after)
-    accepted = parses and h1 <= h0 and (h1 < h0 or t1 < t0)
-    return {"accepted": accepted, "parses": parses, "high_before": h0, "high_after": h1, "total_before": t0, "total_after": t1}
+    accepted = parses and kept and h1 <= h0 and (h1 < h0 or t1 < t0)
+    return {"accepted": accepted, "parses": parses, "kept_enough": kept, "high_before": h0, "high_after": h1,
+            "total_before": t0, "total_after": t1}
 
 
 def answer_question(message, history, code, language, bugs, complexity, classification, get_retriever=None, language_key=None):
@@ -163,12 +183,13 @@ def answer_question(message, history, code, language, bugs, complexity, classifi
     out = {"answer": result["answer"], "sources": cited, "source_titles": {s: known[s] for s in cited}}
     fixed = (result.get("fixed_code") or "").strip("\n")
     if fixed.strip():
-        check = verify_fix(fixed, language_key or language, bugs)
+        check = verify_fix(fixed, language_key or language, bugs, original_code=code)
         if check["accepted"]:
             out["fixed_code"], out["verification"] = fixed, check
         else:
             out["answer"] += "\n\n(I wrote a corrected version, but the analyzer's re-check did not accept it: " \
                 "%s, HIGH findings %d -> %d, total %d -> %d. So I am not showing it. Ask again or fix it step by step.)" % (
-                    "it parses" if check["parses"] else "it does not parse", check["high_before"], check["high_after"],
+                    "it does not parse" if not check["parses"] else ("it removed too much of your code" if not check["kept_enough"] else "it parses"),
+                    check["high_before"], check["high_after"],
                     check["total_before"], check["total_after"])
     return out

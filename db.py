@@ -145,6 +145,12 @@ class Database:
         with self.session() as s:
             return s.get(User, user_id)
 
+    def delete_user(self, user_id):
+        """Remove the user and, through the foreign key cascade, every saved analysis."""
+        with self.session() as s:
+            s.execute(delete(Analysis).where(Analysis.user_id == user_id))   # explicit, in case a database ignores cascades
+            return s.execute(delete(User).where(User.id == user_id)).rowcount > 0
+
     # ---- history
     def save_analysis(self, user_id, language, code, result):
         summary = result["bug_summary"]

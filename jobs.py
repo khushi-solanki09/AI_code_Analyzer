@@ -19,10 +19,12 @@ random 128-bit tokens. Code is never logged.
 import json
 import logging
 import secrets
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import safelog
 from pipeline import run_analysis
 
 log = logging.getLogger("jobs")
@@ -100,7 +102,7 @@ class RedisJobs:
             result = _execute(json.loads(raw))
             self.r.hset(key, mapping={"status": "done", "result": json.dumps(result)})
         except Exception:                    # never include the code or traceback text in the record
-            log.exception("job failed", extra={"job_id": job_id})
+            log.error("job failed: %s", safelog.where(sys.exc_info()[1]), extra={"job_id": job_id})
             self.r.hset(key, mapping={"status": "failed", "error": "The analyzer could not process this code."})
         finally:
             self.r.hdel(key, "payload")      # the code is no longer needed
@@ -143,7 +145,7 @@ class LocalJobs:
             result = _execute(payload)
             update = {"status": "done", "result": result}
         except Exception:
-            log.exception("job failed", extra={"job_id": job_id})
+            log.error("job failed: %s", safelog.where(sys.exc_info()[1]), extra={"job_id": job_id})
             update = {"status": "failed", "error": "The analyzer could not process this code."}
         with self.lock:
             self.jobs[job_id].update(update, expires=time.time() + self.ttl)

@@ -1088,8 +1088,9 @@ async function renderHistory() {
     if (resp.status === 401) { setAuth(null, null); return; }
     if (!resp.ok) throw new Error(data.error || "Could not load history.");
     if (currentTab !== "history") return;
+    const danger = `<p class="auth-note" style="margin-top:18px"><a href="#" onclick="return deleteAccount()">Delete my account and all saved data</a></p>`;
     if (!data.items.length) {
-      body.innerHTML = `<div class="empty-state"><p class="empty-title">Nothing saved yet</p><p class="empty-sub">Tick "Save to my history" next to the Analyze button, then analyze some code.</p></div>`;
+      body.innerHTML = `<div class="empty-state"><p class="empty-title">Nothing saved yet</p><p class="empty-sub">Tick "Save to my history" next to the Analyze button, then analyze some code.</p>${danger}</div>`;
       return;
     }
     body.innerHTML = `<div class="rcard"><div class="rcard-title c-purple">Saved analyses · ${Number(data.total)}</div><p class="bug-msg" style="margin:0">Only you can see these. Open one to load its code back into the editor.</p></div>` +
@@ -1100,7 +1101,7 @@ async function renderHistory() {
           <span class="c-red">${Number(it.high)} high</span><span class="c-yellow">${Number(it.medium)} medium</span><span class="c-green">${Number(it.low)} low</span>
           <span>${escapeHtml(it.verdict)}</span></div>
         <div class="fix-actions"><button class="fix-btn" onclick="openSaved(${Number(it.id)})">Open</button>
-          <button class="fix-btn fix-btn-alt" onclick="deleteSaved(${Number(it.id)})">Delete</button></div></div>`).join("");
+          <button class="fix-btn fix-btn-alt" onclick="deleteSaved(${Number(it.id)})">Delete</button></div></div>`).join("") + danger;
   } catch (e) {
     if (currentTab === "history") body.innerHTML = `<div class="rcard"><p class="c-red">${escapeHtml(e.message)}</p></div>`;
   }
@@ -1137,3 +1138,16 @@ async function deleteSaved(id) {
     if (resp.ok) setAuth(authToken, await resp.json()); else setAuth(null, null);
   } catch (e) { /* offline: stay logged out */ }
 })();
+
+async function deleteAccount() {
+  const password = window.prompt("This permanently deletes your account and every saved analysis. Type your password to confirm:");
+  if (!password) return false;
+  try {
+    const resp = await fetch("/auth/me", { method: "DELETE", headers: authHeaders(), body: JSON.stringify({ password }) });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Could not delete the account.");
+    setAuth(null, null);
+    flash("Your account and data were deleted.");
+  } catch (e) { flash(e.message); }
+  return false;
+}

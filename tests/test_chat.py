@@ -170,3 +170,39 @@ def test_no_fixed_code_when_not_asked(client, ai_on):
 def test_prompt_allows_writing_corrected_code():
     assert "allowed and encouraged" in chat.SYSTEM and "fixed_code" in chat.SYSTEM
     assert "Short code lines are fine" not in chat.SYSTEM
+
+
+# ---------- verify_fix: stricter checks found by the evaluation harness ----------
+
+@pytest.mark.parametrize("language,broken", [
+    ("javascript", "function f( {\n"),
+    ("java", "class A { void f() { int x = ; } }"),
+    ("cpp", "int main( { "),
+])
+def test_verify_fix_rejects_code_that_does_not_parse_in_every_language(language, broken):
+    check = chat.verify_fix(broken, language, [{"severity": "HIGH", "rule_id": 1}])
+    assert check["parses"] is False and check["accepted"] is False
+
+
+def test_verify_fix_accepts_valid_code_in_other_languages():
+    before = [{"severity": "HIGH", "rule_id": 1}, {"severity": "LOW", "rule_id": 2}]
+    check = chat.verify_fix("function f() { return 1; }\n", "javascript", before)
+    assert check["parses"] is True and check["accepted"] is True
+
+
+def test_verify_fix_rejects_a_fix_that_just_deletes_the_code():
+    original = "\n".join("x%d = eval(input())" % i for i in range(10))
+    before = chat.detect_bugs(original, "python")
+    assert chat.verify_fix("pass\n", "python", before)["accepted"] is True          # no original given: old behaviour
+    check = chat.verify_fix("pass\n", "python", before, original_code=original)
+    assert check["kept_enough"] is False and check["accepted"] is False
+
+
+def test_chat_explains_when_a_fix_removes_too_much(monkeypatch):
+    original = "\n".join("x%d = eval(input())" % i for i in range(10))
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "generate_json", lambda *a, **k: {"answer": "Done.", "fixed_code": "pass", "sources": []})
+    bugs = chat.detect_bugs(original, "python")
+    out = chat.answer_question("fix it", [], original, "Python", bugs, {"quality_score": 50}, {},
+                                  get_retriever=lambda: retriever.TfidfRetriever(retriever.load_kb()), language_key="python")
+    assert "fixed_code" not in out and "removed too much" in out["answer"]
