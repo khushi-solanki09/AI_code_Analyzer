@@ -32,15 +32,17 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import auth
+import jobs as jobs_module
 from db import Database
 from ml import chat as ai_chat
 from ml import llm
 from ml.autofix import autofix
-from ml.bug_detector import detect_bugs, get_bug_summary, rules_for
+from ml.bug_detector import detect_bugs
 from ml.classifier import classify_code
-from ml.complexity import NO_STANDARD_METRICS, analyze_complexity
+from ml.complexity import analyze_complexity
 from ml.explain import explain_finding, find_finding
 from ml.preprocess import DISPLAY_NAMES, SUPPORTED_LANGUAGES, normalize_language
+from pipeline import health_score, run_analysis  # noqa: F401  (health_score is re-exported)
 
 MAX_CODE_CHARS = 50_000          # about 1,500 lines of code
 MAX_BODY_BYTES = 256 * 1024      # hard limit on the whole request
@@ -143,13 +145,7 @@ def _parse_request():
     }
 
 
-def health_score(quality, summary):
-    """Overall health: code quality minus points for findings, so serious problems cannot hide behind
-    tidy code. Every HIGH costs 12 points, MEDIUM 5, LOW 1 (never below 0)."""
-    return max(0, round(quality - 12 * summary["high"] - 5 * summary["medium"] - summary["low"]))
-
-
-def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, database_url=None):
+def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, database_url=None, job_queue=None):
     """Build the Flask app. Arguments override the environment (used by tests)."""
     _setup_logging()
     app = Flask(__name__)
@@ -167,6 +163,8 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     auth_limit = os.environ.get("AUTH_RATE_LIMIT", DEFAULT_AUTH_LIMIT)
     database = Database(database_url)
     app.db = database
+    queue = job_queue or jobs_module.make_jobs(os.environ.get("REDIS_URL"))
+    app.jobs = queue
     jwt_secret = auth.get_secret()
     token_minutes = int(os.environ.get("JWT_TTL_MINUTES", "60") or 60)
     limiter = Limiter(
@@ -221,54 +219,49 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
             if user_id is None:
                 raise BadRequest("Log in to save an analysis to your history.", 401)
 
-        # 1. Bug detection (also used for the security-only view)
-        if opts["run_bug"] or opts["run_security"]:
-            bugs = detect_bugs(code, language)
-            if not opts["run_bug"]:
-                bugs = [b for b in bugs if b["category"] == "Security"]
-            bug_summary = get_bug_summary(bugs)
-        else:
-            bugs = []
-            bug_summary = {"total": 0, "high": 0, "medium": 0, "low": 0}
-
-        # 2. Complexity analysis
-        if opts["run_complex"]:
-            complexity = analyze_complexity(code, language)
-        else:
-            complexity = {
-                "total_lines": 0, "code_lines": 0, "comment_lines": 0,
-                "function_count": 0, "class_count": 0, "loop_count": 0,
-                "condition_count": 0, "max_nesting": 0, "complexity_score": 0,
-                "quality_score": 0, "time_complexity": "N/A",
-                "space_complexity": "N/A", "recursive_calls": 0,
-                "data_structures_used": 0,
-                **NO_STANDARD_METRICS,
-            }
-
-        # 3. ML classification
-        if opts["run_ml"]:
-            classification = classify_code(code, DISPLAY_NAMES[language])
-        else:
-            classification = {"verdict": "N/A", "confidence": 0, "risk_score": 0, "note": "ML hint was switched off for this request."}
-
-        result = {
-            "bugs": bugs,
-            "bug_summary": bug_summary,
-            "complexity": complexity,
-            "classification": classification,
-            "language": DISPLAY_NAMES[language],
-            "health_score": health_score(complexity["quality_score"], bug_summary) if opts["run_complex"] else None,
-            "rules_checked": len(rules_for(language)),
-            "modules_run": {
-                "bug": opts["run_bug"],
-                "security": opts["run_security"],
-                "complexity": opts["run_complex"],
-                "ml": opts["run_ml"],
-            },
-        }
+        result = run_analysis(
+            code, language,
+            run_bug=opts["run_bug"], run_complex=opts["run_complex"],
+            run_security=opts["run_security"], run_ml=opts["run_ml"],
+        )
         if user_id is not None:
             result["saved_id"] = database.save_analysis(user_id, DISPLAY_NAMES[language], code, result)
         return jsonify(result)
+
+    # ===== BACKGROUND JOBS =====
+    @app.route("/jobs", methods=["POST"])
+    @limiter.limit(analyze_limit)
+    def submit_job():
+        """Queue an analysis and return at once; fetch the result with GET /jobs/<id>."""
+        opts = _parse_request()
+        if opts["save"]:
+            raise BadRequest("'save' is not supported for background jobs. Use POST /analyze to save.")
+        payload = {k: opts[k] for k in ("code", "language", "run_bug", "run_complex", "run_security", "run_ml")}
+        try:
+            job_id = queue.submit(payload)
+        except jobs_module.QueueFull:
+            raise BadRequest("Too many jobs are waiting. Try again in a moment.", 503) from None
+        except Exception:
+            app.logger.exception("could not queue job")
+            raise BadRequest("The job queue is unavailable right now.", 503) from None
+        response = jsonify({"job_id": job_id, "status": "queued", "status_url": "/jobs/" + job_id})
+        response.status_code = 202
+        response.headers["Location"] = "/jobs/" + job_id
+        return response
+
+    @app.route("/jobs/<job_id>")
+    @limiter.exempt
+    def job_status(job_id):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{16,32}", job_id):
+            raise BadRequest("Job not found or expired.", 404)
+        try:
+            info = queue.status(job_id)
+        except Exception:
+            app.logger.exception("could not read job")
+            raise BadRequest("The job queue is unavailable right now.", 503) from None
+        if info is None:
+            raise BadRequest("Job not found or expired.", 404)
+        return jsonify(info)
 
     # ===== ACCOUNTS AND HISTORY =====
     def current_user_id():

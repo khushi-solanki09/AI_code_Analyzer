@@ -283,3 +283,16 @@ Environment variables (set them on the host, never in files):
 | `AUTH_RATE_LIMIT` | Default `10 per minute;100 per day`. |
 
 There are no database migrations yet: tables are created on first use.
+
+## Background jobs (Redis)
+
+For large or many analyses, `POST /jobs` takes the same body as `/analyze` (except `save`), answers
+`202` with a `job_id` straight away, and `GET /jobs/<job_id>` returns `queued`, `running`, `done` (with
+the same `result` as `/analyze`) or `failed`.
+
+- With `REDIS_URL` set, jobs go on a Redis list and a separate worker (`python worker.py`, any number of
+  copies) runs them, so slow work never blocks web workers. `docker compose up` starts web, worker and Redis.
+- Without `REDIS_URL`, a small thread pool inside the web process does the same job, so nothing extra is needed locally.
+- The submitted code is deleted from Redis when the job finishes, and the finished record expires after 10 minutes.
+  Job ids are random 128-bit tokens. Code is never logged.
+- Limits: at most 200 waiting jobs (then `503`). A worker that dies mid-job leaves that job `running` until it expires; it is not retried.

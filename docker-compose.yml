@@ -6,6 +6,29 @@ services:
     environment:
       ANALYZE_RATE_LIMIT: "30 per minute;500 per day"
       LOG_LEVEL: INFO
+      REDIS_URL: redis://redis:6379/0
+      RATELIMIT_STORAGE_URI: redis://redis:6379/1
+      # Set JWT_SECRET, DATABASE_URL and GEMINI_API_KEY in your shell or an .env file that is not committed.
+      JWT_SECRET: ${JWT_SECRET:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Set to 1 only when a reverse proxy sits in front of the container.
       # TRUST_PROXY: "1"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["python", "worker.py"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      LOG_LEVEL: INFO
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
     restart: unless-stopped
