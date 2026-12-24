@@ -296,3 +296,25 @@ the same `result` as `/analyze`) or `failed`.
 - The submitted code is deleted from Redis when the job finishes, and the finished record expires after 10 minutes.
   Job ids are random 128-bit tokens. Code is never logged.
 - Limits: at most 200 waiting jobs (then `503`). A worker that dies mid-job leaves that job `running` until it expires; it is not retried.
+
+## Pull request reviews on GitHub
+
+The app can review pull requests. A webhook triggers a background job that reads the PR's changed files,
+analyzes the supported ones (Python, JavaScript, Java, C++, SQL) and posts **one** review with inline comments on the
+lines the PR added or changed. The review is a plain comment, so it never blocks a merge.
+
+Set these on the server (never in files or chat):
+
+| Variable | Meaning |
+|---|---|
+| `GITHUB_WEBHOOK_SECRET` | A long random string; the same value goes in the webhook settings on GitHub. |
+| `GITHUB_TOKEN` | A fine-grained token for the repositories you want reviewed: Pull requests: read and write, Contents: read. The worker needs it too. |
+| `GITHUB_ALLOWED_REPOS` | Optional, comma-separated `owner/repo` list. Other repositories are ignored. |
+
+On GitHub: repository Settings > Webhooks > Add webhook. Payload URL `https://<your-app>/github/webhook`,
+content type `application/json`, the same secret, and the **Pull requests** event only.
+
+- Every request is checked with the HMAC-SHA256 signature; a wrong or missing signature gets `401`. Without the secret and token the endpoint answers `503`.
+- Pull request code is untrusted: it is only read as text and analyzed statically, never run, and it is not sent to any AI service.
+- Limits: at most 25 supported files per PR and 25 inline comments per review (the summary says when it is cut off). Every new push posts a new review; old ones are not removed. A repeated webhook delivery posts a duplicate.
+- Uses a personal token, not a GitHub App, so it is meant for your own repositories.

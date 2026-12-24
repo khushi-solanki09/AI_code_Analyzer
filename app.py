@@ -32,6 +32,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import auth
+import github_pr
 import jobs as jobs_module
 from db import Database
 from ml import chat as ai_chat
@@ -262,6 +263,33 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
         if info is None:
             raise BadRequest("Job not found or expired.", 404)
         return jsonify(info)
+
+    # ===== GITHUB PULL REQUEST REVIEWS =====
+    @app.route("/github/webhook", methods=["POST"])
+    @limiter.limit("120 per minute")
+    def github_webhook():
+        secret = os.environ.get("GITHUB_WEBHOOK_SECRET")
+        if not secret or not os.environ.get("GITHUB_TOKEN"):
+            raise BadRequest("GitHub reviews are not switched on for this server.", 503)
+        if not github_pr.verify_signature(secret, request.get_data(), request.headers.get("X-Hub-Signature-256")):
+            raise BadRequest("Invalid signature.", 401)
+        event = request.headers.get("X-GitHub-Event", "")
+        if event == "ping":
+            return jsonify({"ok": True})
+        try:
+            job = github_pr.job_from_event(event, request.get_json(silent=True))
+        except ValueError:
+            raise BadRequest("Unusable pull_request event.") from None
+        if job is None:
+            return jsonify({"ignored": True})
+        try:
+            job_id = queue.submit(job)
+        except jobs_module.QueueFull:
+            raise BadRequest("Too many jobs are waiting. Try again in a moment.", 503) from None
+        except Exception:
+            app.logger.exception("could not queue pull request review")
+            raise BadRequest("The job queue is unavailable right now.", 503) from None
+        return jsonify({"queued": True, "job_id": job_id}), 202
 
     # ===== ACCOUNTS AND HISTORY =====
     def current_user_id():

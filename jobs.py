@@ -39,6 +39,9 @@ class QueueFull(Exception):
 
 def _execute(payload):
     """Run one job payload; returns the result dict. Raises on bad input or analyzer failure."""
+    if payload.get("kind") == "github_pr":
+        import github_pr
+        return github_pr.run_job(payload)
     return run_analysis(
         payload["code"], payload["language"],
         run_bug=payload["run_bug"], run_complex=payload["run_complex"],

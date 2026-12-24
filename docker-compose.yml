@@ -12,6 +12,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       DATABASE_URL: ${DATABASE_URL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_ALLOWED_REPOS: ${GITHUB_ALLOWED_REPOS:-}
       # Set to 1 only when a reverse proxy sits in front of the container.
       # TRUST_PROXY: "1"
     depends_on:
@@ -24,6 +27,7 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
       LOG_LEVEL: INFO
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     depends_on:
       - redis
     restart: unless-stopped
