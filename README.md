@@ -318,3 +318,38 @@ content type `application/json`, the same secret, and the **Pull requests** even
 - Pull request code is untrusted: it is only read as text and analyzed statically, never run, and it is not sent to any AI service.
 - Limits: at most 25 supported files per PR and 25 inline comments per review (the summary says when it is cut off). Every new push posts a new review; old ones are not removed. A repeated webhook delivery posts a duplicate.
 - Uses a personal token, not a GitHub App, so it is meant for your own repositories.
+
+## Command line and SARIF
+
+```
+python cli.py src/ app.py                        # readable report
+python cli.py . --format sarif -o results.sarif  # SARIF 2.1.0
+python cli.py . --format json
+python cli.py . --fail-on high                   # exit code 1 if any HIGH finding (for CI)
+```
+
+Folders are scanned for `.py .js .java .cpp .h .sql` files (`node_modules`, `.git`, virtualenvs and build folders are skipped).
+Files are only read as text, never run. The SARIF output is checked in the tests against the official OASIS 2.1.0 schema.
+To see the findings in GitHub's Security tab, add a workflow step that runs the CLI and then
+`github/codeql-action/upload-sarif` with `sarif_file: results.sarif`.
+
+## Metrics
+
+`GET /metrics` returns Prometheus text (request counts by route and status, latency histogram, findings by severity, jobs submitted).
+It is **off (404) unless `METRICS_TOKEN` is set**; then send `Authorization: Bearer <token>`. Add `?format=json` for a readable summary.
+Counters live in memory of one process, so with several gunicorn workers a scrape sees one worker. Labels hold route patterns only, never code or user input.
+
+## Load test
+
+`python loadtest.py http://localhost:8000 --users 8 --seconds 20` (standard library only). Start the server with `RATE_LIMIT_ENABLED=0`, or you will measure the rate limiter.
+
+Measured on a 2-core cloud container, running the server (gunicorn, 2 workers, as in the Dockerfile) and the load generator on the same machine, with a 14-line Python sample:
+
+| Users | Requests/s | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|
+| 1 | 154 | 5.8 ms | 6.7 ms | 7.7 ms | 0 |
+| 8 | 318 | 25 ms | 29 ms | 32 ms | 0 |
+| 32 | 318 | 101 ms | 107 ms | 111 ms | 0 |
+
+Throughput levels off near 320 requests/s: the work is CPU-bound, so more users only add waiting time. Numbers depend on the machine and on the code size, and
+the load generator shares the CPUs, so a real server would do somewhat better. Treat them as a baseline, not a promise.

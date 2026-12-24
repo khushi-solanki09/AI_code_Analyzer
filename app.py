@@ -16,6 +16,7 @@ Every request gets an id (X-Request-ID, taken from the caller or generated),
 is logged as one JSON line, and the submitted code is never logged.
 """
 
+import hmac
 import json
 import logging
 import os
@@ -34,6 +35,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import auth
 import github_pr
 import jobs as jobs_module
+import metrics as metrics_module
 from db import Database
 from ml import chat as ai_chat
 from ml import llm
@@ -166,6 +168,8 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     app.db = database
     queue = job_queue or jobs_module.make_jobs(os.environ.get("REDIS_URL"))
     app.jobs = queue
+    metrics = metrics_module.Metrics()
+    app.metrics = metrics
     jwt_secret = auth.get_secret()
     token_minutes = int(os.environ.get("JWT_TTL_MINUTES", "60") or 60)
     limiter = Limiter(
@@ -188,6 +192,9 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     def finish_request(response):
         response.headers["X-Request-ID"] = g.get("request_id", "-")
         if request.endpoint != "static":
+            route = request.url_rule.rule if request.url_rule else "unmatched"
+            metrics.observe_request(request.method, route, response.status_code,
+                                    time.perf_counter() - g.get("started", time.perf_counter()))
             log.info("request", extra={
                 "request_id": g.get("request_id", "-"),
                 "method": request.method,
@@ -208,6 +215,20 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
     def health():
         return jsonify({"status": "ok"})
 
+    @app.route("/metrics")
+    @limiter.exempt
+    def metrics_endpoint():
+        """Prometheus text. Switched off (404) unless METRICS_TOKEN is set; then a matching bearer token is required."""
+        token = os.environ.get("METRICS_TOKEN")
+        if not token:
+            raise BadRequest("Not found.", 404)
+        supplied = auth.bearer_token(request.headers.get("Authorization")) or ""
+        if not hmac.compare_digest(supplied.encode(), token.encode()):
+            raise BadRequest("Invalid or missing metrics token.", 401)
+        if request.args.get("format") == "json":
+            return jsonify(metrics.snapshot())
+        return app.response_class(metrics.render(), mimetype="text/plain; version=0.0.4")
+
     @app.route("/analyze", methods=["POST"])
     @limiter.limit(analyze_limit)
     def analyze():
@@ -225,6 +246,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
             run_bug=opts["run_bug"], run_complex=opts["run_complex"],
             run_security=opts["run_security"], run_ml=opts["run_ml"],
         )
+        metrics.add_findings(result["bug_summary"])
         if user_id is not None:
             result["saved_id"] = database.save_analysis(user_id, DISPLAY_NAMES[language], code, result)
         return jsonify(result)
@@ -245,6 +267,7 @@ def create_app(analyze_limit=None, rate_limit_enabled=None, storage_uri=None, da
         except Exception:
             app.logger.exception("could not queue job")
             raise BadRequest("The job queue is unavailable right now.", 503) from None
+        metrics.inc("jobs_submitted_total")
         response = jsonify({"job_id": job_id, "status": "queued", "status_url": "/jobs/" + job_id})
         response.status_code = 202
         response.headers["Location"] = "/jobs/" + job_id
