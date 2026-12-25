@@ -5,7 +5,7 @@ services:
     name: ai-code-analyzer
     runtime: docker
     plan: free
-    branch: phase0-fixes        # change to main after the merge
+    branch: main        # change to main after the merge
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
