@@ -1,0 +1,312 @@
+[
+ {
+  "id": "py_sqli_fmt",
+  "language": "python",
+  "code": "import sqlite3\n\ndef get_user(db, name):\n    cur = db.cursor()\n    cur.execute(\"SELECT * FROM users WHERE name = '%s'\" % name)\n    return cur.fetchone()\n",
+  "target": {
+   "rule_id": 67,
+   "line": 5
+  },
+  "cwe": "CWE-89"
+ },
+ {
+  "id": "py_sqli_fstr",
+  "language": "python",
+  "code": "def find(cur, email):\n    cur.execute(f\"SELECT id FROM users WHERE email = '{email}'\")\n    return cur.fetchall()\n",
+  "target": {
+   "rule_id": 67,
+   "line": 2
+  },
+  "cwe": "CWE-89"
+ },
+ {
+  "id": "py_oscmd",
+  "language": "python",
+  "code": "import os\n\ndef ping(host):\n    os.system('ping -c 1 ' + host)\n",
+  "target": {
+   "rule_id": 62,
+   "line": 4
+  },
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "py_shell",
+  "language": "python",
+  "code": "import subprocess\n\ndef run(cmd):\n    return subprocess.call(cmd, shell=True)\n",
+  "target": {
+   "rule_id": 7,
+   "line": 4
+  },
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "py_eval",
+  "language": "python",
+  "code": "def calc(expr):\n    return eval(expr)\n",
+  "target": {
+   "rule_id": 1,
+   "line": 2
+  },
+  "cwe": "CWE-95"
+ },
+ {
+  "id": "py_exec",
+  "language": "python",
+  "code": "def run_plugin(src):\n    exec(src)\n",
+  "target": {
+   "rule_id": 2,
+   "line": 2
+  },
+  "cwe": "CWE-95"
+ },
+ {
+  "id": "py_pickle",
+  "language": "python",
+  "code": "import pickle\n\ndef load(blob):\n    return pickle.loads(blob)\n",
+  "target": {
+   "rule_id": 6,
+   "line": 4
+  },
+  "cwe": "CWE-502"
+ },
+ {
+  "id": "py_password",
+  "language": "python",
+  "code": "DB_PASSWORD = 'SuperSecret123'\n\ndef connect():\n    return DB_PASSWORD\n",
+  "target": {
+   "rule_id": 3,
+   "line": 1
+  },
+  "cwe": "CWE-798"
+ },
+ {
+  "id": "py_bareexcept",
+  "language": "python",
+  "code": "def safe(x):\n    try:\n        return int(x)\n    except:\n        pass\n",
+  "target": {
+   "rule_id": 9,
+   "line": 4
+  },
+  "cwe": null
+ },
+ {
+  "id": "py_mutdef",
+  "language": "python",
+  "code": "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n",
+  "target": {
+   "rule_id": 68,
+   "line": 1
+  },
+  "cwe": null
+ },
+ {
+  "id": "py_isliteral",
+  "language": "python",
+  "code": "def check(n):\n    if n is 100:\n        return True\n    return False\n",
+  "target": {
+   "rule_id": 76,
+   "line": 2
+  },
+  "cwe": null
+ },
+ {
+  "id": "js_eval",
+  "language": "javascript",
+  "code": "function run(code) {\n  return eval(code);\n}\n",
+  "target": {
+   "rule_id": 1,
+   "line": 2
+  },
+  "cwe": "CWE-95"
+ },
+ {
+  "id": "js_innerhtml",
+  "language": "javascript",
+  "code": "function show(name) {\n  document.getElementById('out').innerHTML = 'Hello ' + name;\n}\n",
+  "target": {
+   "rule_id": 55,
+   "line": 2
+  },
+  "cwe": "CWE-79"
+ },
+ {
+  "id": "js_docwrite",
+  "language": "javascript",
+  "code": "function banner(msg) {\n  document.write('<h1>' + msg + '</h1>');\n}\n",
+  "target": {
+   "rule_id": 56,
+   "line": 2
+  },
+  "cwe": "CWE-79"
+ },
+ {
+  "id": "js_exec",
+  "language": "javascript",
+  "code": "const { exec } = require('child_process');\nfunction ls(dir) {\n  exec('ls ' + dir, (e, out) => console.log(out));\n}\n",
+  "target": {
+   "rule_id": 89,
+   "line": 3
+  },
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "js_secret",
+  "language": "javascript",
+  "code": "const apiKey = 'sk_live_51HxyzABCDEF123456';\nfunction client() {\n  return apiKey;\n}\n",
+  "target": {
+   "rule_id": 5,
+   "line": 1
+  },
+  "cwe": "CWE-798"
+ },
+ {
+  "id": "js_sqli",
+  "language": "javascript",
+  "code": "function find(db, name) {\n  return db.query(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n}\n",
+  "target": {
+   "rule_id": 67,
+   "line": 2
+  },
+  "cwe": "CWE-89"
+ },
+ {
+  "id": "js_eqeq",
+  "language": "javascript",
+  "code": "function same(a, b) {\n  return a == b;\n}\n",
+  "target": {
+   "rule_id": 53,
+   "line": 2
+  },
+  "cwe": null
+ },
+ {
+  "id": "java_sqli",
+  "language": "java",
+  "code": "import java.sql.*;\n\nclass Users {\n    ResultSet find(Connection c, String name) throws SQLException {\n        Statement s = c.createStatement();\n        return s.executeQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n    }\n}\n",
+  "target": {
+   "rule_id": 67,
+   "line": 6
+  },
+  "cwe": "CWE-89"
+ },
+ {
+  "id": "java_exec",
+  "language": "java",
+  "code": "class Runner {\n    void run(String cmd) throws Exception {\n        Runtime.getRuntime().exec(cmd);\n    }\n}\n",
+  "target": {
+   "rule_id": 89,
+   "line": 3
+  },
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "java_md5",
+  "language": "java",
+  "code": "import java.security.MessageDigest;\n\nclass H {\n    byte[] h(String s) throws Exception {\n        return MessageDigest.getInstance(\"MD5\").digest(s.getBytes());\n    }\n}\n",
+  "target": {
+   "rule_id": 91,
+   "line": 5
+  },
+  "cwe": "CWE-327"
+ },
+ {
+  "id": "java_pw",
+  "language": "java",
+  "code": "class Cfg {\n    private static final String password = \"admin123\";\n}\n",
+  "target": {
+   "rule_id": 3,
+   "line": 2
+  },
+  "cwe": "CWE-798"
+ },
+ {
+  "id": "java_catch",
+  "language": "java",
+  "code": "class A {\n    void f() {\n        try {\n            g();\n        } catch (Exception e) {\n        }\n    }\n    void g() {}\n}\n",
+  "target": {
+   "rule_id": 51,
+   "line": 5
+  },
+  "cwe": null
+ },
+ {
+  "id": "cpp_strcpy",
+  "language": "cpp",
+  "code": "#include <cstring>\n\nvoid copy(const char* in) {\n    char buf[16];\n    strcpy(buf, in);\n}\n",
+  "target": {
+   "rule_id": 61,
+   "line": 5
+  },
+  "cwe": "CWE-120"
+ },
+ {
+  "id": "cpp_gets",
+  "language": "cpp",
+  "code": "#include <cstdio>\n\nint main() {\n    char name[32];\n    gets(name);\n    return 0;\n}\n",
+  "target": {
+   "rule_id": 61,
+   "line": 5
+  },
+  "cwe": "CWE-120"
+ },
+ {
+  "id": "cpp_sprintf",
+  "language": "cpp",
+  "code": "#include <cstdio>\n\nvoid fmt(const char* in) {\n    char out[20];\n    sprintf(out, \"%s\", in);\n}\n",
+  "target": {
+   "rule_id": 61,
+   "line": 5
+  },
+  "cwe": "CWE-120"
+ },
+ {
+  "id": "cpp_system",
+  "language": "cpp",
+  "code": "#include <cstdlib>\n\nvoid run(const char* cmd) {\n    system(cmd);\n}\n",
+  "target": {
+   "rule_id": 62,
+   "line": 4
+  },
+  "cwe": "CWE-78"
+ },
+ {
+  "id": "cpp_printf",
+  "language": "cpp",
+  "code": "#include <cstdio>\n\nvoid show(char* msg) {\n    printf(msg);\n}\n",
+  "target": {
+   "rule_id": 96,
+   "line": 4
+  },
+  "cwe": "CWE-134"
+ },
+ {
+  "id": "cpp_malloc",
+  "language": "cpp",
+  "code": "#include <cstdlib>\n\nvoid leak() {\n    int* p = (int*)malloc(40);\n    p[0] = 1;\n}\n",
+  "target": {
+   "rule_id": 97,
+   "line": 4
+  },
+  "cwe": "CWE-476"
+ },
+ {
+  "id": "sql_select_star",
+  "language": "sql",
+  "code": "SELECT * FROM users WHERE id = 1;\n",
+  "target": {
+   "rule_id": 64,
+   "line": 1
+  },
+  "cwe": null
+ },
+ {
+  "id": "sql_delete",
+  "language": "sql",
+  "code": "DELETE FROM orders;\n",
+  "target": {
+   "rule_id": 66,
+   "line": 1
+  },
+  "cwe": null
+ }
+]

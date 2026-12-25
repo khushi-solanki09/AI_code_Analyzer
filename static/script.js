@@ -1,81 +1,30 @@
 /* =============================================
-   CodeML Analyzer — Interactive Frontend
+   CodeML Analyzer: interactive front end
+   Sections: theme, header typing effect, editor (highlight + inline findings),
+   language and tabs, analyze, results (dashboard, problems...), chat, AI helpers.
    ============================================= */
 
 let selectedLanguage = "Python";
 let lastData = null;
 let currentTab = "overview";
+let bugFilter = "ALL";
+const TAB_ORDER = ["overview", "bugs", "complexity", "security", "classifier", "history", "chat"];
+const FILE_EXT = { "Python": "py", "JavaScript": "js", "Java": "java", "C++": "cpp", "SQL": "sql" };
+const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---- PARTICLE BACKGROUND ----
+// ---- THEME ----
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch (e) { /* private mode: the theme just is not remembered */ }
+}
+
+// ---- TYPING EFFECT (header tagline) ----
 (function () {
-  const canvas = document.getElementById("bgCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  let W, H, particles;
-
-  function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-  }
-
-  function createParticles() {
-    particles = [];
-    const count = Math.floor(W / 18);
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * W, y: Math.random() * H,
-        r: Math.random() * 1.5 + 0.3,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
-        alpha: Math.random() * 0.4 + 0.1
-      });
-    }
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    for (let i = 0; i < particles.length; i++) {
-      for (let j = i + 1; j < particles.length; j++) {
-        const dx = particles[i].x - particles[j].x;
-        const dy = particles[i].y - particles[j].y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 120) {
-          ctx.beginPath();
-          ctx.strokeStyle = `rgba(59,130,246,${0.05 * (1 - dist / 120)})`;
-          ctx.lineWidth = 0.5;
-          ctx.moveTo(particles[i].x, particles[i].y);
-          ctx.lineTo(particles[j].x, particles[j].y);
-          ctx.stroke();
-        }
-      }
-    }
-    particles.forEach(p => {
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0 || p.x > W) p.vx *= -1;
-      if (p.y < 0 || p.y > H) p.vy *= -1;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(99,130,246,${p.alpha})`;
-      ctx.fill();
-    });
-    requestAnimationFrame(draw);
-  }
-
-  resize(); createParticles(); draw();
-  window.addEventListener("resize", () => { resize(); createParticles(); });
-})();
-
-// ---- TYPING EFFECT ----
-(function () {
-  const phrases = [
-    "instant code analysis",
-    "real-time bug detection",
-    "complexity breakdown",
-    "security scanning",
-    "ML classification"
-  ];
+  const phrases = ["instant code analysis", "bugs underlined in your code", "security findings with CWE tags", "AI explanations with sources", "verified fixes"];
   const el = document.getElementById("typeTarget");
   if (!el) return;
+  if (REDUCED_MOTION) { el.textContent = phrases[0]; return; }
   let pi = 0, ci = 0, deleting = false;
   function type() {
     const phrase = phrases[pi];
@@ -86,165 +35,414 @@ let currentTab = "overview";
       el.textContent = phrase.slice(0, --ci);
       if (ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; setTimeout(type, 300); return; }
     }
-    setTimeout(type, deleting ? 45 : 75);
+    setTimeout(type, deleting ? 35 : 65);
   }
   setTimeout(type, 800);
 })();
 
-// ---- LINE NUMBERS ----
+// ---- EDITOR: syntax highlight, gutter, findings drawn on the code ----
+const LINE_H = 22;
 const codeInput = document.getElementById("codeInput");
-const lineNums  = document.getElementById("lineNums");
+const hlEl = document.getElementById("hl");
+const gutterIn = document.getElementById("gutterIn");
+const codeArea = document.getElementById("codeArea");
+const editorEl = document.getElementById("editor");
+const tipEl = document.getElementById("tip");
+const edMeta = document.getElementById("edMeta");
+const stalePill = document.getElementById("stalePill");
 
-function updateLineNums() {
-  const lines = codeInput.value.split("\n").length;
-  lineNums.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n");
-  lineNums.scrollTop = codeInput.scrollTop;
+const word = s => new Set(s.split(/\s+/));
+const KEYWORDS = {
+  "Python": word("and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield print"),
+  "JavaScript": word("async await break case catch class const continue default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while with yield"),
+  "Java": word("abstract boolean break byte case catch char class const continue default do double else enum extends false final finally float for if implements import instanceof int interface long new null package private protected public return short static super switch this throw throws true try void volatile while String"),
+  "C++": word("alignas auto bool break case catch char class const constexpr continue default delete do double else enum explicit extern false float for friend goto if include define inline int long namespace new nullptr operator private protected public return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while std"),
+  "SQL": word("select from where insert into values update set delete create table drop alter join inner left right outer on group by order having limit and or not null as distinct union like in is exists case when then else end primary key foreign references")
+};
+const COMMENT = { "Python": "#.*", "SQL": "--.*", "JavaScript": "\\/\\/.*", "Java": "\\/\\/.*", "C++": "\\/\\/.*|#\\s*\\w+" };
+const tokenRes = {};
+function tokenRe(lang) {
+  if (!tokenRes[lang]) {
+    tokenRes[lang] = new RegExp(
+      "(" + (COMMENT[lang] || "#.*") + ")|(\"(?:\\\\.|[^\"\\\\])*\"?|'(?:\\\\.|[^'\\\\])*'?|`(?:\\\\.|[^`\\\\])*`?)|(\\b\\d[\\w.]*)|([A-Za-z_]\\w*)", "g");
+  }
+  return tokenRes[lang];
 }
 
-codeInput.addEventListener("input", updateLineNums);
-codeInput.addEventListener("scroll", () => { lineNums.scrollTop = codeInput.scrollTop; });
+function highlight(text, lang) {
+  const re = tokenRe(lang);
+  re.lastIndex = 0;
+  const kws = KEYWORDS[lang] || new Set();
+  let out = "", last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    const s = m[0];
+    out += escapeHtml(text.slice(last, m.index));
+    if (m[1] !== undefined) out += `<span class="tk-c">${escapeHtml(s)}</span>`;
+    else if (m[2] !== undefined) out += `<span class="tk-s">${escapeHtml(s)}</span>`;
+    else if (m[3] !== undefined) out += `<span class="tk-n">${escapeHtml(s)}</span>`;
+    else if (kws.has(lang === "SQL" ? s.toLowerCase() : s)) out += `<span class="tk-k">${escapeHtml(s)}</span>`;
+    else if (text[m.index + s.length] === "(") out += `<span class="tk-f">${escapeHtml(s)}</span>`;
+    else out += escapeHtml(s);
+    last = m.index + s.length;
+    if (s.length === 0) re.lastIndex++;
+  }
+  return out + escapeHtml(text.slice(last));
+}
+
+let marks = {};        // line number -> findings on that line
+let jumpLine = 0;      // line to flash after a jump
+let freshMarks = false;
+const SEV_RANK = { HIGH: 3, MEDIUM: 2, LOW: 1 };
+function topSeverity(bugs) {
+  return bugs.reduce((best, b) => (SEV_RANK[b.severity] || 0) > (SEV_RANK[best] || 0) ? b.severity : best, "LOW");
+}
+
+function renderEditor() {
+  const lines = codeInput.value.split("\n");
+  const lang = selectedLanguage;
+  let html = "", gut = "";
+  for (let i = 0; i < lines.length; i++) {
+    const n = i + 1, text = lines[i], found = marks[n];
+    let cls = "ln", gcls = "gl", body;
+    if (found) {
+      const sev = topSeverity(found);
+      const indent = text.match(/^\s*/)[0].length;
+      cls += " sev-" + sev + (freshMarks ? " fresh" : "");
+      gcls += " sev-" + sev + (freshMarks ? " fresh" : "");
+      body = escapeHtml(text.slice(0, indent)) + `<span class="sq-${sev}">` + highlight(text.slice(indent), lang) + "</span>";
+    } else {
+      body = highlight(text, lang);
+    }
+    if (n === jumpLine) cls += " jump";
+    html += `<div class="${cls}">${body}</div>`;
+    gut += `<div class="${gcls}">${n}</div>`;
+  }
+  freshMarks = false;
+  hlEl.innerHTML = html;
+  gutterIn.innerHTML = gut;
+  edMeta.textContent = lines.length + (lines.length === 1 ? " line" : " lines") + " · " + selectedLanguage;
+  syncScroll();
+}
+
+function syncScroll() {
+  hlEl.style.transform = `translate(${-codeInput.scrollLeft}px, ${-codeInput.scrollTop}px)`;
+  gutterIn.style.transform = `translateY(${-codeInput.scrollTop}px)`;
+}
+
+let renderQueued = false;
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; renderEditor(); });
+}
+
+function setCode(text) {
+  codeInput.value = text;
+  renderEditor();
+  markStale();
+}
+
+function markStale() { if (lastData) stalePill.hidden = false; }
+
+codeInput.addEventListener("input", () => { queueRender(); markStale(); hideTip(); });
+codeInput.addEventListener("scroll", syncScroll);
 codeInput.addEventListener("keydown", e => {
   if (e.key === "Tab") {
     e.preventDefault();
     const s = codeInput.selectionStart;
-    codeInput.value = codeInput.value.slice(0, s) + "    " + codeInput.value.slice(codeInput.selectionEnd);
-    codeInput.selectionStart = codeInput.selectionEnd = s + 4;
-    updateLineNums();
+    codeInput.setRangeText("    ", s, codeInput.selectionEnd, "end");
+    queueRender(); markStale();
   }
 });
-updateLineNums();
+
+function jumpToLine(n) {
+  codeInput.scrollTop = Math.max(0, (n - 1) * LINE_H - codeInput.clientHeight / 3);
+  jumpLine = n;
+  renderEditor();
+  setTimeout(() => { if (jumpLine === n) { jumpLine = 0; renderEditor(); } }, 1500);
+}
+
+// hover card on a marked line
+let tipLine = 0, tipTimer = null;
+function hideTip() { tipLine = 0; tipEl.hidden = true; }
+function hideTipSoon() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 250); }
+function showTip(n, x, lineTop) {
+  clearTimeout(tipTimer);
+  if (tipLine === n) return;
+  tipLine = n;
+  const items = marks[n].slice(0, 3).map(b => `
+    <div class="tip-row">
+      <span class="badge badge-${b.severity.toLowerCase()}">${escapeHtml(b.severity)}</span>
+      <b>${escapeHtml(b.message)}</b> ${standardsTags(b)}
+      ${b.fix ? `<p>${escapeHtml(b.fix)}</p>` : ""}
+      <div class="tip-actions">
+        <button class="tip-btn alt" data-act="details" data-line="${Number(b.line)}">Details</button>
+        ${aiAvailable ? `<button class="tip-btn" data-act="explain" data-rule="${Number(b.rule_id)}" data-line="${Number(b.line)}">✦ Explain with AI</button>` : ""}
+      </div>
+    </div>`).join("");
+  tipEl.innerHTML = items + (marks[n].length > 3 ? `<p>+${marks[n].length - 3} more in the Problems tab</p>` : "");
+  tipEl.hidden = false;
+  const w = codeArea.clientWidth, h = codeArea.clientHeight;
+  tipEl.style.left = Math.max(8, Math.min(x - 30, w - tipEl.offsetWidth - 8)) + "px";
+  const below = lineTop + LINE_H + 4;
+  tipEl.style.top = (below + tipEl.offsetHeight > h ? Math.max(4, lineTop - tipEl.offsetHeight - 4) : below) + "px";
+}
+codeArea.addEventListener("mousemove", e => {
+  if (!lastData || tipEl.contains(e.target)) { clearTimeout(tipTimer); return; }
+  const rect = codeArea.getBoundingClientRect();
+  const y = e.clientY - rect.top + codeInput.scrollTop - 10;
+  const n = Math.floor(y / LINE_H) + 1;
+  if (marks[n]) showTip(n, e.clientX - rect.left, (n - 1) * LINE_H + 10 - codeInput.scrollTop);
+  else hideTipSoon();
+});
+codeArea.addEventListener("mouseleave", hideTipSoon);
+tipEl.addEventListener("mouseenter", () => clearTimeout(tipTimer));
+tipEl.addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const line = Number(btn.dataset.line);
+  activateTab("bugs");
+  if (btn.dataset.act === "explain") {
+    explainWithAI(Number(btn.dataset.rule), line);
+  } else {
+    setTimeout(() => focusProblem(line), 60);
+  }
+  hideTip();
+});
+
+function focusProblem(line) {
+  const card = document.querySelector(`.bug-card[data-line="${line}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "center" });
+  card.style.borderColor = "var(--acc)";
+  setTimeout(() => { card.style.borderColor = ""; }, 1400);
+}
 
 // ---- LANGUAGE SELECT ----
 function selectLang(btn) {
   document.querySelectorAll(".ltab").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   selectedLanguage = btn.textContent;
+  document.getElementById("fileName").textContent = "code." + (FILE_EXT[selectedLanguage] || "txt");
+  marks = {};
+  renderEditor();
 }
 
-// ---- TAB SWITCH ----
+// ---- TABS ----
+function moveInk() {
+  const active = document.querySelector(".rtab.active"), ink = document.getElementById("tabInk");
+  if (!active || !ink) return;
+  ink.style.width = active.offsetWidth + "px";
+  ink.style.transform = `translateX(${active.offsetLeft}px)`;
+}
+
 function switchTab(btn, tabName) {
   document.querySelectorAll(".rtab").forEach(t => t.classList.remove("active"));
   btn.classList.add("active");
   currentTab = tabName;
-  if (lastData) showTab(tabName);
+  moveInk();
+  const chat = tabName === "chat";
+  document.getElementById("chatPane").hidden = !chat;
+  document.getElementById("resultBody").hidden = chat;
+  if (chat) document.getElementById("chatInput").focus();
+  else if (tabName === "history") renderHistory();
+  else if (lastData) showTab(tabName);
 }
+
+function activateTab(name) {
+  const btn = document.querySelectorAll(".rtab")[TAB_ORDER.indexOf(name)];
+  if (btn) switchTab(btn, name);
+}
+
+window.addEventListener("resize", moveInk);
+window.addEventListener("load", moveInk);
 
 // ---- ANALYZE ----
 async function analyzeCode() {
   const code = codeInput.value.trim();
+  const resultBody = document.getElementById("resultBody");
   if (!code) {
     flash("Code editor is empty! Please paste your code first.");
-    document.getElementById("resultBody").innerHTML = `
+    if (currentTab === "chat") activateTab("overview");
+    resultBody.innerHTML = `
       <div class="empty-state">
-        <div class="empty-spin-wrap">
-          <svg class="empty-ring-outer" viewBox="0 0 100 100" width="100" height="100">
-            <circle cx="50" cy="50" r="44" fill="none" stroke="#f87171" stroke-width="3.5"
-              stroke-dasharray="80 197" stroke-linecap="round"/>
-          </svg>
-          <span class="empty-icon" style="color:#f87171">!</span>
+        <div class="empty-spin-wrap" style="color:var(--red)">
+          <svg class="empty-ring-outer" viewBox="0 0 100 100" width="100" height="100"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="80 197" stroke-linecap="round"/></svg>
+          <span class="empty-icon">!</span>
         </div>
-        <p class="empty-title" style="color:#f87171">No Code Found</p>
-        <p class="empty-sub">Please paste your <strong>${selectedLanguage}</strong> code in the editor on the left, then click Analyze Code.</p>
+        <p class="empty-title c-red">No code found</p>
+        <p class="empty-sub">Please paste your <b>${escapeHtml(selectedLanguage)}</b> code in the editor on the left, then click Analyze Code.</p>
+      </div>`;
+    return;
+  }
+
+  // Language mismatch detection
+  const langPatterns = {
+    "Python":     [/^def /m, /^class /m, /^import /m, /^from .* import/m, /print\(/, /:\s*$/m],
+    "JavaScript": [/function\s+\w+/, /const |let |var /, /=>\s*{/, /console\.log/, /\.forEach\(/, /require\(/],
+    "Java":       [/public (class|static|void)/, /System\.out\.print/, /new ArrayList/, /import java\./],
+    "C++":        [/#include/, /using namespace/, /cout <</, /std::/, /int main\(/],
+    "SQL":        [/SELECT .* FROM/i, /INSERT INTO/i, /CREATE TABLE/i, /UPDATE .* SET/i, /WHERE /i]
+  };
+  const scores = Object.entries(langPatterns).map(([lang, ps]) => [lang, ps.filter(p => p.test(code)).length]).sort((a, b) => b[1] - a[1]);
+  const [detectedLang, detectedScore] = scores[0];
+  if (detectedScore > 0 && detectedLang !== selectedLanguage) {
+    if (currentTab === "chat") activateTab("overview");
+    resultBody.innerHTML = `
+      <div class="rcard" style="border-color:var(--red)">
+        <div class="rcard-title c-red">Language mismatch detected</div>
+        <p class="bug-msg" style="color:var(--ink)">You selected <b class="c-purple">${escapeHtml(selectedLanguage)}</b> but the code looks like <b class="c-red">${escapeHtml(detectedLang)}</b>.</p>
+        <p class="bug-msg">Switch the language to <b>${escapeHtml(detectedLang)}</b> or paste the correct <b>${escapeHtml(selectedLanguage)}</b> code.</p>
+        <div class="fix-actions"><button class="fix-btn" onclick="switchToDetected('${escapeHtml(detectedLang)}')">Switch to ${escapeHtml(detectedLang)} and analyze</button></div>
       </div>`;
     return;
   }
 
   const btn = document.getElementById("analyzeBtn");
   btn.classList.add("loading"); btn.disabled = true;
-
-  const resultBody = document.getElementById("resultBody");
-  resultBody.innerHTML = `
-    <div class="empty-state">
-      <div style="width:50px;height:50px;border:3px solid #1a2d4a;border-top-color:#3b82f6;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px"></div>
-      <p class="empty-title">Analyzing your code...</p>
-      <p class="empty-sub">Running ML models</p>
-    </div>`;
-
-  // Language mismatch detection
-  const langPatterns = {
-    "Python":     [/^def /, /^class /, /^import /, /^from .* import/, /print\(/, /:\s*$/m],
-    "JavaScript": [/function\s+\w+/, /const |let |var /, /=>\s*{/, /console\.log/, /\.forEach\(/, /require\(/],
-    "Java":       [/public (class|static|void)/, /System\.out\.print/, /new ArrayList/, /import java\./],
-    "C++":        [/#include/, /using namespace/, /cout <</, /std::/, /int main\(/],
-    "SQL":        [/SELECT .* FROM/i, /INSERT INTO/i, /CREATE TABLE/i, /UPDATE .* SET/i, /WHERE /i]
-  };
-
-  function detectLanguage(code) {
-    let scores = {};
-    for (const [lang, patterns] of Object.entries(langPatterns)) {
-      scores[lang] = patterns.filter(p => p.test(code)).length;
-    }
-    return Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
-  }
-
-  const [detectedLang, detectedScore] = detectLanguage(code);
-  if (detectedScore > 0 && detectedLang !== selectedLanguage) {
-    document.getElementById("resultBody").innerHTML = `
-      <div class="rcard" style="border-color:#f87171">
-        <div class="rcard-title" style="color:#f87171">Language Mismatch Detected</div>
-        <p style="font-size:13px;color:#dce8f5;margin-bottom:12px">
-          You selected <strong style="color:#60a5fa">${selectedLanguage}</strong> but the code looks like
-          <strong style="color:#f87171">${detectedLang}</strong>.
-        </p>
-        <p style="font-size:12px;color:#8eaac8;margin-bottom:14px">
-          Please either switch the language tab to <strong>${detectedLang}</strong>
-          or paste the correct <strong>${selectedLanguage}</strong> code.
-        </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button onclick="switchToDetected('${detectedLang}')"
-            style="padding:8px 16px;background:rgba(248,113,113,0.15);border:1px solid #f87171;
-            color:#f87171;border-radius:8px;cursor:pointer;font-size:12px;font-family:var(--mono)">
-            Switch to ${detectedLang} and Analyze
-          </button>
-
-        </div>
-      </div>`;
-    btn.classList.remove("loading"); btn.disabled = false;
-    return;
+  editorEl.classList.add("scanning");
+  if (currentTab !== "chat") {
+    resultBody.innerHTML = `<div class="empty-state"><div class="spinner"></div><p class="empty-title">Analyzing your code...</p><p class="empty-sub">Running rules, taint analysis and the ML model</p></div>`;
   }
 
   try {
     const response = await fetch("/analyze", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         code,
         language: selectedLanguage,
         run_bug:      document.getElementById("chkBug").checked,
         run_complex:  document.getElementById("chkComplex").checked,
         run_security: document.getElementById("chkSec").checked,
-        run_ml:       document.getElementById("chkML").checked
+        run_ml:       document.getElementById("chkML").checked,
+        save:         !!authUser && document.getElementById("chkSave").checked
       })
     });
-    lastData = await response.json();
+    const data = await response.json();
+    if (response.status === 401 && authUser) { setAuth(null, null); throw new Error("Your login expired. Please log in again."); }
+    if (!response.ok) throw new Error(data.error || "Analysis failed.");
+    lastData = data;
     lastFix = null;
-    showTab(currentTab);
+    Object.keys(aiResults).forEach(k => delete aiResults[k]);
+    marks = {};
+    lastData.bugs.forEach(b => { (marks[b.line] = marks[b.line] || []).push(b); });
+    freshMarks = true;
+    stalePill.hidden = true;
+    renderEditor();
+    if (data.saved_id) flash("Saved to your history.");
+    if (currentTab === "history") renderHistory();
+    else if (currentTab !== "chat") showTab(currentTab);
   } catch (error) {
-    resultBody.innerHTML = `<div class="rcard"><p class="c-red">Error: ${error.message}</p></div>`;
+    if (currentTab !== "chat") resultBody.innerHTML = `<div class="rcard"><p class="c-red">Error: ${escapeHtml(error.message)}</p></div>`;
+    else flash("Error: " + error.message);
   } finally {
     btn.classList.remove("loading"); btn.disabled = false;
+    editorEl.classList.remove("scanning");
   }
 }
 
-// ---- LANGUAGE MISMATCH HELPERS ----
 function switchToDetected(lang) {
-  document.querySelectorAll(".ltab").forEach(b => {
-    if (b.textContent.trim() === lang) {
-      b.click();
-    }
-  });
+  document.querySelectorAll(".ltab").forEach(b => { if (b.textContent.trim() === lang) b.click(); });
   analyzeCode();
 }
 
+// ---- RESULTS ----
+function countUp(root) {
+  root.querySelectorAll("[data-count]").forEach(el => {
+    const target = Number(el.dataset.count), suffix = el.dataset.suffix || "";
+    if (REDUCED_MOTION || !isFinite(target)) { el.textContent = target + suffix; return; }
+    const t0 = performance.now(), dur = 900;
+    (function tick(now) {
+      const p = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  });
+}
 
+function animateIn(root) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    root.querySelectorAll("[data-dash]").forEach(c => { c.style.strokeDasharray = c.dataset.dash; });
+    root.querySelectorAll("[data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
+    countUp(root);
+  }));
+}
 
-// ---- SHOW TAB ----
+function dashboard(d) {
+  const bs = d.bug_summary, cl = d.classification;
+  const modulesOff = d.health_score === null || d.health_score === undefined;
+  const qs = modulesOff ? 0 : d.health_score;
+  const qColor = qs >= 70 ? "var(--grn)" : qs >= 40 ? "var(--amb)" : "var(--red)";
+  const qLabel = modulesOff ? "needs the Complexity module" : (qs >= 80 ? "Healthy" : qs >= 60 ? "Fair" : qs >= 40 ? "Needs improvement" : "Risky") + " · code quality " + d.complexity.quality_score;
+  const secBugs = d.bugs.filter(b => b.category === "Security");
+  const cweTypes = new Set(secBugs.map(b => b.cwe).filter(Boolean)).size;
+  const trust = cl.expected_accuracy == null ? "no accuracy estimate" : `weak signal · ${cl.expected_accuracy}% on held-out data`;
+
+  const kpis = `<div class="kpis">
+    <div class="kpi" style="--i:0"><div class="kpi-ring">
+      <svg class="ring" viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15.9"/><circle class="val" cx="18" cy="18" r="15.9" pathLength="100" stroke="${qColor}" style="stroke-dasharray:0 100" data-dash="${qs} ${100 - qs}"/></svg>
+      <div><small title="Code quality minus points for findings: HIGH 12, MEDIUM 5, LOW 1">Health score</small><div class="big" style="color:${qColor}" data-count="${qs}">0</div><div class="sub">${qLabel}</div></div></div></div>
+    <div class="kpi" style="--i:1"><small>High severity</small><div class="big" style="color:var(--red)" data-count="${bs.high}">0</div><div class="sub">${bs.high ? "fix these first" : "none found"}</div></div>
+    <div class="kpi" style="--i:2"><small>Security findings</small><div class="big" data-count="${secBugs.length}">0</div><div class="sub">${cweTypes} CWE type${cweTypes === 1 ? "" : "s"}</div></div>
+    <div class="kpi" style="--i:3"><small>ML hint</small><div class="big" style="font-size:20px;margin:4px 0;color:${verdictColor(cl.verdict)}">${escapeHtml(cl.verdict)}</div><div class="sub">${escapeHtml(trust)}</div></div>
+  </div>`;
+
+  let off = 0;
+  const segs = [["High", bs.high, "var(--red)"], ["Medium", bs.medium, "var(--amb)"], ["Low", bs.low, "var(--grn)"]];
+  const circles = bs.total ? segs.filter(s => s[1] > 0).map(([, v, c]) => {
+    const len = v / bs.total * 100;
+    const html = `<circle cx="21" cy="21" r="15.9" stroke="${c}" pathLength="100" style="stroke-dasharray:0 100" data-dash="${len} ${100 - len}" stroke-dashoffset="${-off}"/>`;
+    off += len; return html;
+  }).join("") : "";
+  const donut = `<div class="rcard" style="--i:4"><div class="rcard-title c-purple">Findings by severity</div><div class="dash-row">
+    <div class="donut-wrap"><svg class="donut" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9" stroke="var(--line)"/>${circles}</svg>
+      <div class="donut-mid"><div>${bs.total}<small>findings</small></div></div></div>
+    <div class="legend">${segs.map(([n, v, c]) => `<div><span><i style="background:${c}"></i>${n}</span><b>${v}</b></div>`).join("")}</div></div></div>`;
+
+  const groups = {};
+  d.bugs.forEach(b => { const k = b.owasp ? b.owasp.replace(/^A(\d+):\d{4} /, "A$1 ") : b.category; groups[k] = (groups[k] || 0) + 1; });
+  const rows = Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxv = rows.length ? rows[0][1] : 1;
+  const bars = rows.length ? rows.map(([k, v]) => `<div class="hbar"><span class="name" title="${escapeHtml(k)}">${escapeHtml(k)}</span><div class="track"><div class="fill" data-w="${Math.round(v / maxv * 100)}"></div></div><b>${v}</b></div>`).join("")
+    : `<p class="bug-msg">Nothing to group.</p>`;
+  const owasp = `<div class="rcard" style="--i:5"><div class="rcard-title c-purple">By OWASP category / type</div>${bars}</div>`;
+
+  const c = d.complexity;
+  const spots = (c.hotspots || []).slice(0, 4);
+  const maxCog = Math.max(1, ...spots.map(h => h.cognitive));
+  const hot = spots.length ? `<div class="rcard" style="--i:6"><div class="rcard-title c-purple">Hardest functions to read</div>${
+    spots.map(h => `<div class="hbar"><span class="name" title="${escapeHtml(h.name)}">${escapeHtml(h.name)}()</span><div class="track"><div class="fill" data-w="${Math.round(h.cognitive / maxCog * 100)}"></div></div><b>${h.cognitive}</b></div>`).join("")}</div>` : "";
+
+  const facts = `<div class="rcard" style="--i:7"><div class="rcard-title c-purple">Code facts · ${escapeHtml(d.language)}</div><div class="facts">
+    <div><b>${c.total_lines}</b><small>lines</small></div><div><b>${c.function_count}</b><small>functions</small></div>
+    <div><b>${c.class_count}</b><small>classes</small></div><div><b>${c.max_nesting}</b><small>max nesting</small></div></div>
+    <div class="mrow" style="margin-top:8px"><span class="mlabel">Time / space complexity</span><span class="mvalue">${escapeHtml(String(c.time_complexity))} / ${escapeHtml(String(c.space_complexity))}</span></div></div>`;
+  return kpis + donut + owasp + hot + facts;
+}
+
+function bugCard(bug, i) {
+  const bc = bug.severity === "HIGH" ? "badge-high" : bug.severity === "MEDIUM" ? "badge-medium" : "badge-low";
+  return `<div class="rcard bug-card" data-line="${Number(bug.line)}" style="--i:${Math.min(i, 10)}" title="Click to jump to this line in the editor">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px">
+      <span class="badge ${bc}">${escapeHtml(bug.severity)}</span>
+      <span class="bug-meta">Line ${Number(bug.line)} · ${escapeHtml(bug.category)}</span>
+      ${standardsTags(bug)}
+    </div>
+    <p class="bug-msg" style="color:var(--ink)">${escapeHtml(bug.message)}</p>
+    <code class="bug-code">${escapeHtml(bug.code)}</code>
+    ${bug.fix ? `<p class="fix-line">Fix: ${escapeHtml(bug.fix)}</p>` : ""}
+    ${aiExplainBlock(bug)}
+  </div>`;
+}
+
+function setBugFilter(f) { bugFilter = f; showTab("bugs"); }
+
 function showTab(tabName) {
   const resultBody = document.getElementById("resultBody");
-  if (!lastData) return;
+  if (!lastData || tabName === "chat") return;
   const d = lastData;
 
-  // Show "disabled" message if this module was unchecked
   const skipMap = {
     bugs:       !document.getElementById("chkBug").checked,
     security:   !document.getElementById("chkSec").checked,
@@ -253,65 +451,37 @@ function showTab(tabName) {
   };
   if (skipMap[tabName]) {
     resultBody.innerHTML = `<div class="rcard" style="text-align:center;padding:30px">
-      <p style="font-size:14px;color:#546e8a;margin-bottom:8px">This module was disabled</p>
-      <p style="font-size:12px;color:#2e4f6e">Enable the checkbox and click Analyze Code again to see results.</p>
-    </div>`;
+      <p style="font-size:14px;color:var(--mid);margin:0 0 8px">This module was disabled</p>
+      <p class="bug-msg">Enable the checkbox and click Analyze Code again to see results.</p></div>`;
     return;
   }
 
   if (tabName === "overview") {
-    const qs = d.complexity.quality_score;
-    const qColor = qs >= 70 ? "#34d399" : qs >= 40 ? "#fbbf24" : "#f87171";
-    resultBody.innerHTML = `
-      <div class="rcard" style="animation-delay:0s">
-        <div class="rcard-title c-blue">Overview</div>
-        <div class="mrow"><span class="mlabel">Language</span><span class="mvalue">${d.language}</span></div>
-        <div class="mrow"><span class="mlabel">Total Lines</span><span class="mvalue">${d.complexity.total_lines}</span></div>
-        <div class="mrow"><span class="mlabel">Code Lines</span><span class="mvalue">${d.complexity.code_lines}</span></div>
-        <div class="mrow"><span class="mlabel">Functions</span><span class="mvalue">${d.complexity.function_count}</span></div>
-        <div class="mrow"><span class="mlabel">Classes</span><span class="mvalue">${d.complexity.class_count}</span></div>
-        <div class="mrow"><span class="mlabel">Bugs Found</span><span class="mvalue c-red">${d.bug_summary.total}</span></div>
-        <div class="mrow"><span class="mlabel">ML vulnerability hint</span><span class="mvalue" style="color:${verdictColor(d.classification.verdict)}">${escapeHtml(d.classification.verdict)}</span></div>
-      </div>
-      <div class="rcard" style="animation-delay:0.05s">
-        <div class="rcard-title c-purple">Quality Score</div>
-        <div class="score-big" style="background:linear-gradient(135deg,${qColor},#8b5cf6);-webkit-background-clip:text;background-clip:text">${qs}<span style="font-size:16px">/100</span></div>
-        <div class="pbar-wrap"><div class="pbar-fill" style="width:${qs}%;background:linear-gradient(90deg,${qColor},#8b5cf6)"></div></div>
-      </div>
-      <div class="rcard" style="animation-delay:0.1s">
-        <div class="rcard-title c-cyan">Bug Summary</div>
-        <div class="mrow"><span class="mlabel">🔴 High Severity</span><span class="mvalue c-red">${d.bug_summary.high}</span></div>
-        <div class="mrow"><span class="mlabel">🟡 Medium Severity</span><span class="mvalue c-yellow">${d.bug_summary.medium}</span></div>
-        <div class="mrow"><span class="mlabel">🟢 Low Severity</span><span class="mvalue c-green">${d.bug_summary.low}</span></div>
-      </div>`;
+    resultBody.innerHTML = dashboard(d);
+    animateIn(resultBody);
 
   } else if (tabName === "bugs") {
     const bugs = d.bugs;
     if (bugs.length === 0) {
-      resultBody.innerHTML = `<div class="rcard"><div class="rcard-title c-green">Bug Detection</div><p style="color:#34d399;font-size:14px;text-align:center;padding:20px">No bugs detected!</p></div>`;
+      resultBody.innerHTML = `<div class="rcard"><div class="rcard-title c-green">Problems</div><p style="color:var(--grn);font-size:14px;text-align:center;padding:20px">No problems detected!</p></div>`;
       return;
     }
-    let html = `<div class="rcard" style="animation-delay:0s">
-      <div class="rcard-title c-red">Bugs Found — ${bugs.length} issues</div>
-      <div class="mrow"><span class="mlabel">High</span><span class="mvalue c-red">${d.bug_summary.high}</span></div>
-      <div class="mrow"><span class="mlabel">Medium</span><span class="mvalue c-yellow">${d.bug_summary.medium}</span></div>
-      <div class="mrow"><span class="mlabel">Low</span><span class="mvalue c-green">${d.bug_summary.low}</span></div>
-    </div>`;
-    html += autoFixCard();
-    bugs.forEach((bug, i) => {
-      const bc = bug.severity === "HIGH" ? "badge-high" : bug.severity === "MEDIUM" ? "badge-medium" : "badge-low";
-      html += `<div class="rcard" style="animation-delay:${(i+1)*0.05}s">
-        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px">
-          <span class="badge ${bc}">${bug.severity}</span>
-          <span class="bug-meta">Line ${bug.line} — ${bug.category}</span>
-          ${standardsTags(bug)}
-        </div>
-        <p class="bug-msg">${escapeHtml(bug.message)}</p>
-        <code class="bug-code">${escapeHtml(bug.code)}</code>
-        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
-      </div>`;
-    });
+    const shown = bugFilter === "ALL" ? bugs : bugs.filter(b => b.severity === bugFilter);
+    const chip = (key, label, n) => `<button class="chip-btn ${bugFilter === key ? "on" : ""}" onclick="setBugFilter('${key}')">${label} ${n}</button>`;
+    let html = `<div class="filters">${chip("ALL", "All", bugs.length)}${chip("HIGH", "High", d.bug_summary.high)}${chip("MEDIUM", "Medium", d.bug_summary.medium)}${chip("LOW", "Low", d.bug_summary.low)}</div>`;
+    html += autoFixCard() + aiNoticeCard();
+    html += shown.length ? shown.map(bugCard).join("") : `<p class="bug-msg" style="text-align:center;padding:16px">No ${bugFilter.toLowerCase()} severity problems.</p>`;
     resultBody.innerHTML = html;
+
+  } else if (tabName === "security") {
+    const secBugs = d.bugs.filter(b => b.category === "Security");
+    if (secBugs.length === 0) {
+      resultBody.innerHTML = `<div class="rcard"><div class="rcard-title c-green">Security scan</div><p style="color:var(--grn);font-size:14px;text-align:center;padding:20px">No security issues found!</p></div>`;
+      return;
+    }
+    resultBody.innerHTML = `<div class="rcard"><div class="rcard-title c-red">Security issues · ${secBugs.length} found</div><p class="bug-msg" style="margin:0">Pattern and data-flow checks, not a full audit. Each issue carries its CWE and OWASP label.</p></div>`
+      + aiNoticeCard() + secBugs.map(bugCard).join("");
+
 
   } else if (tabName === "complexity") {
     const c = d.complexity;
@@ -336,26 +506,6 @@ function showTab(tabName) {
       </div>
       ${standardMetricsCard(c)}`;
 
-  } else if (tabName === "security") {
-    const secBugs = d.bugs.filter(b => b.category === "Security");
-    if (secBugs.length === 0) {
-      resultBody.innerHTML = `<div class="rcard"><div class="rcard-title c-green">Security Scan</div><p style="color:#34d399;font-size:14px;text-align:center;padding:20px">No security issues found!</p></div>`;
-      return;
-    }
-    let html = `<div class="rcard"><div class="rcard-title c-red">Security Issues — ${secBugs.length} found</div></div>`;
-    secBugs.forEach((bug, i) => {
-      html += `<div class="rcard" style="animation-delay:${i*0.05}s">
-        <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;flex-wrap:wrap">
-          <span class="badge badge-high">SECURITY</span>
-          <span class="bug-meta">Line ${bug.line}</span>
-          ${standardsTags(bug)}
-        </div>
-        <p class="bug-msg">${escapeHtml(bug.message)}</p>
-        <code class="bug-code">${escapeHtml(bug.code)}</code>
-        ${bug.fix ? `<p style="margin-top:6px;font-size:12px;color:#34d399;background:rgba(52,211,153,0.08);padding:6px 10px;border-radius:6px;border-left:2px solid #34d399">Fix: ${escapeHtml(bug.fix)}</p>` : ''}
-      </div>`;
-    });
-    resultBody.innerHTML = html;
 
   } else if (tabName === "classifier") {
     const cl = d.classification;
@@ -383,25 +533,69 @@ function showTab(tabName) {
   }
 }
 
-// ---- SMART CHATBOT ----
+// ---- CHAT ----
 function sendChat() {
   const input = document.getElementById("chatInput");
   const question = input.value.trim();
   if (!question) return;
 
-  addBubble(question, "user");
+  addBubble(escapeHtml(question), "user");
   input.value = "";
 
   if (!lastData) {
-    addBubble("Please analyze your code first! Paste your code on the left and click <b>Analyze Code</b> — then I can answer all your questions. 😊", "ai");
+    addBubble("Please analyze your code first! Paste your code on the left and click <b>Analyze Code</b>, then I can answer your questions.", "ai");
     return;
   }
+  if (aiChatOn()) { askGemini(question); return; }
+  const dots = addTyping();
+  setTimeout(() => { dots.remove(); ruleBasedReply(question); }, REDUCED_MOTION ? 0 : 450);
+}
 
+function askChip(question) {
+  document.getElementById("chatInput").value = question;
+  sendChat();
+}
+
+function addTyping() {
+  const chat = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = "bubble ai";
+  div.innerHTML = `<div class="bubble-avatar">AI</div><div class="bubble-content"><span class="typing"><i></i><i></i><i></i></span></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+// Types an AI reply into a bubble with textContent (never markup), a few characters at a time.
+function typeInto(el, text) {
+  return new Promise(resolve => {
+    const chat = document.getElementById("chatMessages");
+    if (REDUCED_MOTION || text.length > 1500) { el.textContent = text; chat.scrollTop = chat.scrollHeight; resolve(); return; }
+    let i = 0;
+    el.textContent = "";
+    const timer = setInterval(() => {
+      i = Math.min(text.length, i + 4);
+      el.textContent = text.slice(0, i);
+      chat.scrollTop = chat.scrollHeight;
+      if (i >= text.length) { clearInterval(timer); resolve(); }
+    }, 12);
+  });
+}
+
+function updateChatNote() {
+  const note = document.getElementById("chatNote");
+  note.textContent = aiChatOn()
+    ? "Gemini AI is on: your code, the analysis and your question are sent to Google. It can be wrong, so check what it says."
+    : "Rule-based helper by default: answers come from your analysis results, not from an AI model.";
+}
+document.getElementById("aiChatBox").addEventListener("change", updateChatNote);
+
+function ruleBasedReply(question) {
   const q = question.toLowerCase();
   const d = lastData;
   const c = d.complexity;
   const bugs = d.bugs;
-  const qs = c.quality_score;
+  const qs = (d.health_score ?? c.quality_score);
 
   // OPTIMIZE / IMPROVE
   if (q.includes("optim") || q.includes("improve") || q.includes("better") || q.includes("enhance") || q.includes("suggest") || q.includes("tip") || q.includes("help") || q.includes("fix") || q.includes("how")) {
@@ -517,6 +711,23 @@ function sendChat() {
   }
 }
 
+// Plain-text bubble for AI replies: built with textContent, so nothing the model says can become markup.
+function addTextBubble(text, type) {
+  const chat = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = `bubble ${type}`;
+  const avatar = document.createElement("div");
+  avatar.className = "bubble-avatar";
+  avatar.textContent = type === "ai" ? "AI" : "U";
+  const content = document.createElement("div");
+  content.className = "bubble-content plain";
+  content.textContent = text;
+  div.appendChild(avatar); div.appendChild(content);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return content;
+}
+
 function addBubble(text, type) {
   const chat = document.getElementById("chatMessages");
   const div = document.createElement("div");
@@ -621,8 +832,7 @@ async function runAutoFix() {
 
 function applyFixToEditor() {
   if (!lastFix || !lastFix.fixed_code) return;
-  codeInput.value = lastFix.fixed_code;
-  updateLineNums();
+  setCode(lastFix.fixed_code);
   lastFix = null;
   flash("Fixed code applied. Click Analyze Code to re-check it.");
 }
@@ -635,7 +845,7 @@ function copyFixedCode() {
 }
 
 function escapeHtml(s) {
-  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
 function flash(msg) {
@@ -643,12 +853,301 @@ function flash(msg) {
   if (existing) existing.remove();
   const el = document.createElement("div");
   el.className = "flash-msg";
-  el.style.cssText = `position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#1a2d4a;border:1px solid #3b82f6;color:#60a5fa;padding:10px 20px;border-radius:8px;font-size:13px;z-index:9999;font-family:var(--mono);animation:fadeSlide 0.3s ease`;
   el.textContent = msg;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+  setTimeout(() => el.remove(), 2600);
 }
 
 document.getElementById("chatInput").addEventListener("keypress", e => {
   if (e.key === "Enter") sendChat();
 });
+
+
+// ---- AI EXPLANATION (optional; only shown when the server has an AI key) ----
+let aiAvailable = false;
+let aiConsent = false;
+const aiResults = {};   // "rule:line" -> {state, data|error}
+
+fetch("/ai-status").then(r => r.json()).then(d => {
+  aiAvailable = !!d.available;
+  const box = document.getElementById("aiChatToggle");
+  if (box) box.style.display = aiAvailable ? "inline-flex" : "none";
+  if (lastData) showTab(currentTab);
+}).catch(() => {});
+
+function aiKey(bug) { return bug.rule_id + ":" + bug.line; }
+
+function aiNoticeCard() {
+  if (!aiAvailable) return "";
+  return `<div class="rcard"><div class="rcard-title c-purple">AI explanations</div>
+    <p class="bug-msg">"Explain with AI" sends the flagged line and a few lines around it to Google's Gemini service. Do not use it on code you are not allowed to share. On the free Gemini tier, Google may use what you send to improve its products.</p>
+    <label class="opt-check" style="margin-top:8px"><input type="checkbox" id="aiConsentBox" ${aiConsent ? "checked" : ""} onchange="aiConsent=this.checked"/><span class="checkmark"></span>I understand and agree</label></div>`;
+}
+
+function aiExplainBlock(bug) {
+  if (!aiAvailable) return "";
+  const key = aiKey(bug);
+  const r = aiResults[key];
+  let inner = "";
+  if (!r) {
+    inner = `<button class="fix-btn fix-btn-alt" onclick="explainWithAI(${Number(bug.rule_id)}, ${Number(bug.line)})">Explain with AI</button>`;
+  } else if (r.state === "loading") {
+    inner = `<p class="bug-msg">Asking the AI...</p>`;
+  } else if (r.state === "error") {
+    inner = `<p class="bug-msg c-red">${escapeHtml(r.error)}</p>
+      <button class="fix-btn fix-btn-alt" onclick="explainWithAI(${Number(bug.rule_id)}, ${Number(bug.line)})">Try again</button>`;
+  } else {
+    const d = r.data;
+    const sources = (d.sources || []).map(id => escapeHtml(id + (d.source_titles && d.source_titles[id] ? " - " + d.source_titles[id] : ""))).join("<br>");
+    inner = `<div class="ai-box">
+      <div class="ai-label">AI explanation (generated text, check before trusting it)</div>
+      <p class="bug-msg">${escapeHtml(d.explanation)}</p>
+      <div class="ai-label">Example of an attack</div>
+      <pre class="diff-box">${escapeHtml(d.attack_example)}</pre>
+      <div class="ai-label">Safer version</div>
+      <pre class="diff-box">${escapeHtml(d.safer_code)}</pre>
+      <div class="ai-label">Sources</div><p class="bug-msg">${sources}</p></div>`;
+  }
+  return `<div style="margin-top:8px">${inner}</div>`;
+}
+
+async function explainWithAI(ruleId, line) {
+  if (!aiConsent) { flash("Tick the box in the AI explanations card first."); return; }
+  const code = codeInput.value;
+  if (!code.trim()) return;
+  const key = ruleId + ":" + line;
+  aiResults[key] = { state: "loading" };
+  showTab(currentTab);
+  try {
+    const resp = await fetch("/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language: selectedLanguage, rule_id: ruleId, line, consent: true })
+    });
+    const data = await resp.json();
+    aiResults[key] = resp.ok ? { state: "done", data } : { state: "error", error: data.error || "The AI explanation failed." };
+  } catch (e) {
+    aiResults[key] = { state: "error", error: "Could not reach the server." };
+  }
+  showTab(currentTab);
+}
+
+
+// ---- AI CHAT (optional; falls back to the rule-based helper) ----
+const chatHistory = [];   // [{role, text}], kept only in this page
+
+function aiChatOn() {
+  const box = document.getElementById("aiChatBox");
+  return aiAvailable && box && box.checked;
+}
+
+async function askGemini(question) {
+  const content = addTextBubble("", "ai");
+  content.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  try {
+    const resp = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: codeInput.value, language: selectedLanguage, message: question,
+        history: chatHistory.slice(-6), consent: true
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "The AI chat failed.");
+    let text = data.answer;
+    if (data.sources && data.sources.length) {
+      text += "\n\nSources: " + data.sources.map(id => id + (data.source_titles && data.source_titles[id] ? " (" + data.source_titles[id] + ")" : "")).join("; ");
+    }
+    await typeInto(content, text);
+    if (data.fixed_code) appendFixedCode(content, data.fixed_code, data.verification);
+    chatHistory.push({ role: "user", text: question }, { role: "assistant", text: data.answer });
+  } catch (e) {
+    content.parentElement.remove();
+    addTextBubble((e.message || "The AI chat failed.") + " Using the rule-based helper for this question instead.", "ai");
+    ruleBasedReply(question);
+  }
+}
+
+
+function appendFixedCode(content, code, v) {
+  const label = document.createElement("div");
+  label.className = "ai-label";
+  label.textContent = v ? `Corrected code - re-checked by the analyzer: HIGH findings ${v.high_before} -> ${v.high_after}, all findings ${v.total_before} -> ${v.total_after}` : "Corrected code";
+  const pre = document.createElement("pre");
+  pre.className = "diff-box";
+  pre.textContent = code;
+  const btn = document.createElement("button");
+  btn.className = "fix-btn fix-btn-alt";
+  btn.textContent = "Copy code";
+  btn.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => flash("Code copied."), () => flash("Copy failed.")); };
+  const apply = document.createElement("button");
+  apply.className = "fix-btn fix-btn-alt";
+  apply.textContent = "Put in editor";
+  apply.onclick = () => { codeInput.value = code; codeInput.dispatchEvent(new Event("input")); flash("Code placed in the editor. Click Analyze Code to re-check it."); };
+  content.appendChild(label); content.appendChild(pre); content.appendChild(btn); content.appendChild(apply);
+  const chat = document.getElementById("chatMessages");
+  chat.scrollTop = chat.scrollHeight;
+}
+
+
+// ---- START ----
+renderEditor();
+moveInk();
+
+
+// ---- ACCOUNT: login, history ----
+let authToken = null, authUser = null, authMode = "login";
+try { authToken = sessionStorage.getItem("token"); } catch (e) { /* storage blocked: stay logged out after reload */ }
+
+function authHeaders(extra) {
+  const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
+  if (authToken) h["Authorization"] = "Bearer " + authToken;
+  return h;
+}
+
+function setAuth(token, user) {
+  authToken = token; authUser = user;
+  try { if (token) sessionStorage.setItem("token", token); else sessionStorage.removeItem("token"); } catch (e) { /* ignore */ }
+  renderAuthBox();
+  if (currentTab === "history") renderHistory();
+}
+
+function renderAuthBox() {
+  const box = document.getElementById("authBox");
+  box.textContent = "";
+  if (authUser) {
+    const who = document.createElement("span");
+    who.className = "auth-user"; who.textContent = authUser.email; who.title = "Logged in";
+    const out = document.createElement("button");
+    out.className = "auth-btn"; out.textContent = "Log out"; out.onclick = () => { setAuth(null, null); flash("Logged out."); };
+    box.appendChild(who); box.appendChild(out);
+  } else {
+    const inn = document.createElement("button");
+    inn.className = "auth-btn"; inn.textContent = "Log in"; inn.onclick = () => openAuth("login");
+    box.appendChild(inn);
+  }
+  document.getElementById("saveLabel").style.display = authUser ? "inline-flex" : "none";
+  if (!authUser) document.getElementById("chkSave").checked = false;
+}
+
+function openAuth(mode) {
+  authMode = mode || "login";
+  paintAuthModal();
+  document.getElementById("authModal").hidden = false;
+  document.getElementById("authEmail").focus();
+}
+function closeAuth() { document.getElementById("authModal").hidden = true; document.getElementById("authPass").value = ""; }
+function switchAuth() { authMode = authMode === "login" ? "register" : "login"; paintAuthModal(); return false; }
+function paintAuthModal() {
+  const reg = authMode === "register";
+  document.getElementById("authTitle").textContent = reg ? "Create an account" : "Log in";
+  document.getElementById("authSubmit").textContent = reg ? "Create account" : "Log in";
+  document.getElementById("authSwitchText").textContent = reg ? "Already have an account?" : "New here?";
+  document.getElementById("authSwitchLink").textContent = reg ? "Log in" : "Create an account";
+  document.getElementById("authPass").autocomplete = reg ? "new-password" : "current-password";
+  document.getElementById("authErr").textContent = "";
+}
+
+async function submitAuth(ev) {
+  ev.preventDefault();
+  const err = document.getElementById("authErr"), btn = document.getElementById("authSubmit");
+  err.textContent = ""; btn.disabled = true;
+  try {
+    const resp = await fetch(authMode === "register" ? "/auth/register" : "/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("authEmail").value, password: document.getElementById("authPass").value })
+    });
+    const data = await resp.json();
+    if (!resp.ok) { err.textContent = data.error || "Something went wrong."; return false; }
+    setAuth(data.token, data.user);
+    closeAuth();
+    flash(authMode === "register" ? "Account created. You are logged in." : "Logged in.");
+  } catch (e) {
+    err.textContent = "Could not reach the server.";
+  } finally { btn.disabled = false; }
+  return false;
+}
+
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("authModal").hidden) closeAuth(); });
+document.getElementById("authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeAuth(); });
+
+async function renderHistory() {
+  const body = document.getElementById("resultBody");
+  if (!authUser) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-spin-wrap"><span class="empty-icon">&#128274;</span></div>
+      <p class="empty-title">Your private history</p>
+      <p class="empty-sub">Log in to keep past analyses. Tick "Save to my history" before you analyze; nothing is saved otherwise.</p>
+      <p style="margin-top:14px"><button class="fix-btn" onclick="openAuth('login')">Log in or sign up</button></p></div>`;
+    return;
+  }
+  body.innerHTML = `<div class="empty-state"><div class="spinner"></div><p class="empty-sub">Loading your history...</p></div>`;
+  try {
+    const resp = await fetch("/history", { headers: authHeaders() });
+    const data = await resp.json();
+    if (resp.status === 401) { setAuth(null, null); return; }
+    if (!resp.ok) throw new Error(data.error || "Could not load history.");
+    if (currentTab !== "history") return;
+    const danger = `<p class="auth-note" style="margin-top:18px"><a href="#" onclick="return deleteAccount()">Delete my account and all saved data</a></p>`;
+    if (!data.items.length) {
+      body.innerHTML = `<div class="empty-state"><p class="empty-title">Nothing saved yet</p><p class="empty-sub">Tick "Save to my history" next to the Analyze button, then analyze some code.</p>${danger}</div>`;
+      return;
+    }
+    body.innerHTML = `<div class="rcard"><div class="rcard-title c-purple">Saved analyses · ${Number(data.total)}</div><p class="bug-msg" style="margin:0">Only you can see these. Open one to load its code back into the editor.</p></div>` +
+      data.items.map((it, i) => `<div class="rcard hist-card" style="--i:${Math.min(i, 10)}">
+        <div class="hist-top"><b>${escapeHtml(it.language)}</b><span class="bug-meta">${escapeHtml(new Date(it.created_at).toLocaleString())}</span></div>
+        <div class="hist-stats">
+          <span>health <b>${it.health === null ? "n/a" : Number(it.health)}</b></span>
+          <span class="c-red">${Number(it.high)} high</span><span class="c-yellow">${Number(it.medium)} medium</span><span class="c-green">${Number(it.low)} low</span>
+          <span>${escapeHtml(it.verdict)}</span></div>
+        <div class="fix-actions"><button class="fix-btn" onclick="openSaved(${Number(it.id)})">Open</button>
+          <button class="fix-btn fix-btn-alt" onclick="deleteSaved(${Number(it.id)})">Delete</button></div></div>`).join("") + danger;
+  } catch (e) {
+    if (currentTab === "history") body.innerHTML = `<div class="rcard"><p class="c-red">${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+async function openSaved(id) {
+  try {
+    const resp = await fetch("/history/" + Number(id), { headers: authHeaders() });
+    const item = await resp.json();
+    if (!resp.ok) throw new Error(item.error || "Could not open it.");
+    document.querySelectorAll(".ltab").forEach(b => { if (b.textContent.trim() === item.language) { b.click(); } });
+    setCode(item.code);
+    document.getElementById("chkSave").checked = false;   // do not save it a second time
+    activateTab("overview");
+    analyzeCode();
+  } catch (e) { flash(e.message); }
+}
+
+async function deleteSaved(id) {
+  if (!window.confirm("Delete this saved analysis?")) return;
+  try {
+    const resp = await fetch("/history/" + Number(id), { method: "DELETE", headers: authHeaders() });
+    if (!resp.ok) throw new Error((await resp.json()).error || "Could not delete it.");
+    flash("Deleted.");
+    renderHistory();
+  } catch (e) { flash(e.message); }
+}
+
+(async function restoreLogin() {
+  renderAuthBox();
+  if (!authToken) return;
+  try {
+    const resp = await fetch("/auth/me", { headers: authHeaders() });
+    if (resp.ok) setAuth(authToken, await resp.json()); else setAuth(null, null);
+  } catch (e) { /* offline: stay logged out */ }
+})();
+
+async function deleteAccount() {
+  const password = window.prompt("This permanently deletes your account and every saved analysis. Type your password to confirm:");
+  if (!password) return false;
+  try {
+    const resp = await fetch("/auth/me", { method: "DELETE", headers: authHeaders(), body: JSON.stringify({ password }) });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Could not delete the account.");
+    setAuth(null, null);
+    flash("Your account and data were deleted.");
+  } catch (e) { flash(e.message); }
+  return false;
+}

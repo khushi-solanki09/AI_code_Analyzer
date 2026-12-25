@@ -1,0 +1,390 @@
+{
+ "attribution": "CWE content (c) The MITRE Corporation, used under the CWE Terms of Use. OWASP summaries are original.",
+ "entries": [
+  {
+   "id": "CWE-20",
+   "kind": "cwe",
+   "title": "Improper Input Validation",
+   "description": "The product receives input or data, but it does not validate or incorrectly validates that the input has the properties that are required to process the data safely and correctly.",
+   "mitigations": [
+    "Consider using language-theoretic security (LangSec) techniques that characterize inputs using a formal language and build recognizers for that language. This effectively requires parsing to be a distinct layer that effectively enforces a boundary between raw input and internal data representations, instead of allowing",
+    "Use an input validation framework such as Struts or the OWASP ESAPI Validation API. Note that using a framework does not automatically address all input validation problems; be mindful of weaknesses that could arise from misusing the framework itself (CWE-1173).",
+    "Understand all the potential areas where untrusted inputs can enter your software: parameters or arguments, cookies, anything read from the network, environment variables, reverse DNS lookups, query results, request headers, URL components, e-mail, files, filenames, databases, and any external systems that provide data"
+   ],
+   "text": "CWE-20 Improper Input Validation. The product receives input or data, but it does not validate or incorrectly validates that the input has the properties that are required to process the data safely and correctly. Consider using language-theoretic security (LangSec) techniques that characterize inputs using a formal language and build recognizers for that language. This effectively requires parsing to be a distinct layer that effectively enforces a boundary between raw input and internal data representations, instead of allowing Use an input validation framework such as Struts or the OWASP ESAPI Validation API. Note that using a framework does not automatically address all input validation problems; be mindful of weaknesses that could arise from misusing the framework itself (CWE-1173). Understand all the potential areas where untrusted inputs can enter your software: parameters or arguments, cookies, anything read from the network, environment variables, reverse DNS lookups, query results, request headers, URL components, e-mail, files, filenames, databases, and any external systems that provide data"
+  },
+  {
+   "id": "CWE-22",
+   "kind": "cwe",
+   "title": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+   "description": "The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.",
+   "mitigations": [
+    "Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po",
+    "For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely.",
+    "Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180). Make sure that the application does not decode the same input twice (CWE-174). Such errors could be used to bypass allowlist validation schemes by introducing dangerous inputs after they hav"
+   ],
+   "text": "CWE-22 Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal'). The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory. Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180). Make sure that the application does not decode the same input twice (CWE-174). Such errors could be used to bypass allowlist validation schemes by introducing dangerous inputs after they hav"
+  },
+  {
+   "id": "CWE-78",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+   "description": "The product constructs all or part of an OS command using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the intended OS command when it is sent to a downstream component.",
+   "mitigations": [
+    "If at all possible, use library calls rather than external processes to recreate the desired functionality.",
+    "Run the code in a jail or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which files can be accessed in a particular directory or which commands can be executed by the software. OS-level examples include the Unix chroot jail, AppAr",
+    "For any data that will be used to generate a command to be executed, keep as much of that data out of external control as possible. For example, in web applications, this may require storing the data locally in the session's state instead of sending it out to the client in a hidden form field."
+   ],
+   "text": "CWE-78 Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection'). The product constructs all or part of an OS command using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the intended OS command when it is sent to a downstream component. If at all possible, use library calls rather than external processes to recreate the desired functionality. Run the code in a jail or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which files can be accessed in a particular directory or which commands can be executed by the software. OS-level examples include the Unix chroot jail, AppAr For any data that will be used to generate a command to be executed, keep as much of that data out of external control as possible. For example, in web applications, this may require storing the data locally in the session's state instead of sending it out to the client in a hidden form field."
+  },
+  {
+   "id": "CWE-79",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+   "description": "The product does not neutralize or incorrectly neutralizes user-controllable input before it is placed in output that is used as a web page that is served to other users.",
+   "mitigations": [
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wick",
+    "Understand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expec",
+    "Understand all the potential areas where untrusted inputs can enter your software: parameters or arguments, cookies, anything read from the network, environment variables, reverse DNS lookups, query results, request headers, URL components, e-mail, files, filenames, databases, and any external systems that provide data"
+   ],
+   "text": "CWE-79 Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting'). The product does not neutralize or incorrectly neutralizes user-controllable input before it is placed in output that is used as a web page that is served to other users. Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wick Understand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expec Understand all the potential areas where untrusted inputs can enter your software: parameters or arguments, cookies, anything read from the network, environment variables, reverse DNS lookups, query results, request headers, URL components, e-mail, files, filenames, databases, and any external systems that provide data"
+  },
+  {
+   "id": "CWE-89",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+   "description": "The product constructs all or part of an SQL command using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the intended SQL command when it is sent to a downstream component.",
+   "mitigations": [
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, consider using persistence layers such as Hibernate or Enterprise Java Beans, which can provide significant protection against SQL injection if used properly.",
+    "If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated. Process ",
+    "Run your code using the lowest privileges that are required to accomplish the necessary tasks [REF-76]. If possible, create isolated accounts with limited privileges that are only used for a single task. That way, a successful attack will not immediately give the attacker access to the rest of the software or its envir"
+   ],
+   "text": "CWE-89 Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection'). The product constructs all or part of an SQL command using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the intended SQL command when it is sent to a downstream component. Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, consider using persistence layers such as Hibernate or Enterprise Java Beans, which can provide significant protection against SQL injection if used properly. If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated. Process  Run your code using the lowest privileges that are required to accomplish the necessary tasks [REF-76]. If possible, create isolated accounts with limited privileges that are only used for a single task. That way, a successful attack will not immediately give the attacker access to the rest of the software or its envir"
+  },
+  {
+   "id": "CWE-94",
+   "kind": "cwe",
+   "title": "Improper Control of Generation of Code ('Code Injection')",
+   "description": "The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment.",
+   "mitigations": [
+    "Refactor your program so that you do not have to dynamically generate code.",
+    "Run your code in a jail or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which code can be executed by your product. Examples include the Unix chroot jail and AppArmor. In general, managed code may provide some protection. This ma",
+    "Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po"
+   ],
+   "text": "CWE-94 Improper Control of Generation of Code ('Code Injection'). The product constructs all or part of a code segment using externally-influenced input from an upstream component, but it does not neutralize or incorrectly neutralizes special elements that could modify the syntax or behavior of the intended code segment. Refactor your program so that you do not have to dynamically generate code. Run your code in a jail or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which code can be executed by your product. Examples include the Unix chroot jail and AppArmor. In general, managed code may provide some protection. This ma Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po"
+  },
+  {
+   "id": "CWE-95",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')",
+   "description": "The product receives input from an upstream component, but it does not neutralize or incorrectly neutralizes code syntax before using the input in a dynamic evaluation call (e.g. eval).",
+   "mitigations": [
+    "If possible, refactor your code so that it does not need to use eval() at all.",
+    "Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po",
+    "Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180, CWE-181). Make sure that your application does not inadvertently decode the same input twice (CWE-174). Such errors could be used to bypass allowlist schemes by introducing dangerous inputs a"
+   ],
+   "text": "CWE-95 Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection'). The product receives input from an upstream component, but it does not neutralize or incorrectly neutralizes code syntax before using the input in a dynamic evaluation call (e.g. eval). If possible, refactor your code so that it does not need to use eval() at all. Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180, CWE-181). Make sure that your application does not inadvertently decode the same input twice (CWE-174). Such errors could be used to bypass allowlist schemes by introducing dangerous inputs a"
+  },
+  {
+   "id": "CWE-117",
+   "kind": "cwe",
+   "title": "Improper Output Neutralization for Logs",
+   "description": "The product does not neutralize or incorrectly neutralizes output that is written to logs.",
+   "mitigations": [
+    "Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po",
+    "Use and specify an output encoding that can be handled by the downstream component that is reading the output. Common encodings include ISO-8859-1, UTF-7, and UTF-8. When an encoding is not specified, a downstream component may choose a different encoding, either by assuming a default encoding or automatically inferrin",
+    "Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180). Make sure that the application does not decode the same input twice (CWE-174). Such errors could be used to bypass allowlist validation schemes by introducing dangerous inputs after they hav"
+   ],
+   "text": "CWE-117 Improper Output Neutralization for Logs. The product does not neutralize or incorrectly neutralizes output that is written to logs. Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po Use and specify an output encoding that can be handled by the downstream component that is reading the output. Common encodings include ISO-8859-1, UTF-7, and UTF-8. When an encoding is not specified, a downstream component may choose a different encoding, either by assuming a default encoding or automatically inferrin Inputs should be decoded and canonicalized to the application's current internal representation before being validated (CWE-180). Make sure that the application does not decode the same input twice (CWE-174). Such errors could be used to bypass allowlist validation schemes by introducing dangerous inputs after they hav"
+  },
+  {
+   "id": "CWE-119",
+   "kind": "cwe",
+   "title": "Improper Restriction of Operations within the Bounds of a Memory Buffer",
+   "description": "The product performs operations on a memory buffer, but it can read from or write to a memory location that is outside of the intended boundary of the buffer.",
+   "mitigations": [
+    "Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, many languages that perform their own memory management, such as Java and Perl, are not subject to buffer overflows. Other languages, such as Ada and C#, typically provide overflow prot",
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples include the Safe C String Library (SafeStr) by Messier and Viega [REF-57], and the Strsafe.h library from Microsoft [REF-56]. These libraries provide safer versions of ov",
+    "Use automatic buffer overflow detection mechanisms that are offered by certain compilers or compiler extensions. Examples include: the Microsoft Visual Studio /GS flag, Fedora/Red Hat FORTIFY_SOURCE GCC flag, StackGuard, and ProPolice, which provide various mechanisms including canary-based detection and range/index ch"
+   ],
+   "text": "CWE-119 Improper Restriction of Operations within the Bounds of a Memory Buffer. The product performs operations on a memory buffer, but it can read from or write to a memory location that is outside of the intended boundary of the buffer. Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, many languages that perform their own memory management, such as Java and Perl, are not subject to buffer overflows. Other languages, such as Ada and C#, typically provide overflow prot Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples include the Safe C String Library (SafeStr) by Messier and Viega [REF-57], and the Strsafe.h library from Microsoft [REF-56]. These libraries provide safer versions of ov Use automatic buffer overflow detection mechanisms that are offered by certain compilers or compiler extensions. Examples include: the Microsoft Visual Studio /GS flag, Fedora/Red Hat FORTIFY_SOURCE GCC flag, StackGuard, and ProPolice, which provide various mechanisms including canary-based detection and range/index ch"
+  },
+  {
+   "id": "CWE-120",
+   "kind": "cwe",
+   "title": "Buffer Copy without Checking Size of Input ('Classic Buffer Overflow')",
+   "description": "The product copies an input buffer to an output buffer without verifying that the size of the input buffer is less than the size of the output buffer, leading to a buffer overflow.",
+   "mitigations": [
+    "Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, many languages that perform their own memory management, such as Java and Perl, are not subject to buffer overflows. Other languages, such as Ada and C#, typically provide overflow prot",
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples include the Safe C String Library (SafeStr) by Messier and Viega [REF-57], and the Strsafe.h library from Microsoft [REF-56]. These libraries provide safer versions of ov",
+    "Use automatic buffer overflow detection mechanisms that are offered by certain compilers or compiler extensions. Examples include: the Microsoft Visual Studio /GS flag, Fedora/Red Hat FORTIFY_SOURCE GCC flag, StackGuard, and ProPolice, which provide various mechanisms including canary-based detection and range/index ch"
+   ],
+   "text": "CWE-120 Buffer Copy without Checking Size of Input ('Classic Buffer Overflow'). The product copies an input buffer to an output buffer without verifying that the size of the input buffer is less than the size of the output buffer, leading to a buffer overflow. Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, many languages that perform their own memory management, such as Java and Perl, are not subject to buffer overflows. Other languages, such as Ada and C#, typically provide overflow prot Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Examples include the Safe C String Library (SafeStr) by Messier and Viega [REF-57], and the Strsafe.h library from Microsoft [REF-56]. These libraries provide safer versions of ov Use automatic buffer overflow detection mechanisms that are offered by certain compilers or compiler extensions. Examples include: the Microsoft Visual Studio /GS flag, Fedora/Red Hat FORTIFY_SOURCE GCC flag, StackGuard, and ProPolice, which provide various mechanisms including canary-based detection and range/index ch"
+  },
+  {
+   "id": "CWE-134",
+   "kind": "cwe",
+   "title": "Use of Externally-Controlled Format String",
+   "description": "The product uses a function that accepts a format string as an argument, but the format string originates from an external source.",
+   "mitigations": [
+    "Choose a language that is not subject to this flaw.",
+    "Ensure that all format string functions are passed a static string which cannot be controlled by the user, and that the proper number of arguments are always sent to that function as well. If at all possible, use functions that do not support the %n operator in format strings. [REF-116] [REF-117]",
+    "Run compilers and linkers with high warning levels, since they may detect incorrect usage."
+   ],
+   "text": "CWE-134 Use of Externally-Controlled Format String. The product uses a function that accepts a format string as an argument, but the format string originates from an external source. Choose a language that is not subject to this flaw. Ensure that all format string functions are passed a static string which cannot be controlled by the user, and that the proper number of arguments are always sent to that function as well. If at all possible, use functions that do not support the %n operator in format strings. [REF-116] [REF-117] Run compilers and linkers with high warning levels, since they may detect incorrect usage."
+  },
+  {
+   "id": "CWE-190",
+   "kind": "cwe",
+   "title": "Integer Overflow or Wraparound",
+   "description": "The product performs a calculation that can produce an integer overflow or wraparound, when the logic assumes that the resulting value will always be larger than the original value. This can introduce other weaknesses when the calculation is used for resource management or execution control.",
+   "mitigations": [
+    "Ensure that all protocols are strictly defined, such that all out-of-bounds behavior can be identified simply, and require strict conformance to the protocol.",
+    "Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. If possible, choose a language or compiler that performs automatic bounds checking.",
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Use libraries or frameworks that make it easier to handle numbers without unexpected consequences. Examples include safe integer handling packages such as SafeInt (C++) or Integer"
+   ],
+   "text": "CWE-190 Integer Overflow or Wraparound. The product performs a calculation that can produce an integer overflow or wraparound, when the logic assumes that the resulting value will always be larger than the original value. This can introduce other weaknesses when the calculation is used for resource management or execution control. Ensure that all protocols are strictly defined, such that all out-of-bounds behavior can be identified simply, and require strict conformance to the protocol. Use a language that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. If possible, choose a language or compiler that performs automatic bounds checking. Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. Use libraries or frameworks that make it easier to handle numbers without unexpected consequences. Examples include safe integer handling packages such as SafeInt (C++) or Integer"
+  },
+  {
+   "id": "CWE-306",
+   "kind": "cwe",
+   "title": "Missing Authentication for Critical Function",
+   "description": "The product does not perform any authentication for functionality that requires a provable user identity or consumes a significant amount of resources.",
+   "mitigations": [
+    "Divide the software into anonymous, normal, privileged, and administrative areas. Identify which of these areas require a proven user identity, and use a centralized authentication capability. Identify all potential communication channels, or other means of interaction with the software, to ensure that all channels are",
+    "For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely.",
+    "Where possible, avoid implementing custom authentication routines and consider using authentication capabilities as provided by the surrounding framework, operating system, or environment. These may make it easier to provide a clear separation between authentication tasks and authorization tasks. In environments such a"
+   ],
+   "text": "CWE-306 Missing Authentication for Critical Function. The product does not perform any authentication for functionality that requires a provable user identity or consumes a significant amount of resources. Divide the software into anonymous, normal, privileged, and administrative areas. Identify which of these areas require a proven user identity, and use a centralized authentication capability. Identify all potential communication channels, or other means of interaction with the software, to ensure that all channels are For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Where possible, avoid implementing custom authentication routines and consider using authentication capabilities as provided by the surrounding framework, operating system, or environment. These may make it easier to provide a clear separation between authentication tasks and authorization tasks. In environments such a"
+  },
+  {
+   "id": "CWE-327",
+   "kind": "cwe",
+   "title": "Use of a Broken or Risky Cryptographic Algorithm",
+   "description": "The product uses a broken or risky cryptographic algorithm or protocol.",
+   "mitigations": [
+    "When there is a need to store or transmit sensitive data, use strong, up-to-date cryptographic algorithms to encrypt that data. Select a well-vetted algorithm that is currently considered to be strong by experts in the field, and use well-tested implementations. As with all cryptographic mechanisms, the source code sho",
+    "Ensure that the design allows one cryptographic algorithm to be replaced with another in the next generation or version. Where possible, use wrappers to make the interfaces uniform. This will make it easier to upgrade to stronger algorithms. With hardware, design the product at the Intellectual Property (IP) level so t",
+    "Carefully manage and protect cryptographic keys (see CWE-320). If the keys can be guessed or stolen, then the strength of the cryptography itself is irrelevant."
+   ],
+   "text": "CWE-327 Use of a Broken or Risky Cryptographic Algorithm. The product uses a broken or risky cryptographic algorithm or protocol. When there is a need to store or transmit sensitive data, use strong, up-to-date cryptographic algorithms to encrypt that data. Select a well-vetted algorithm that is currently considered to be strong by experts in the field, and use well-tested implementations. As with all cryptographic mechanisms, the source code sho Ensure that the design allows one cryptographic algorithm to be replaced with another in the next generation or version. Where possible, use wrappers to make the interfaces uniform. This will make it easier to upgrade to stronger algorithms. With hardware, design the product at the Intellectual Property (IP) level so t Carefully manage and protect cryptographic keys (see CWE-320). If the keys can be guessed or stolen, then the strength of the cryptography itself is irrelevant."
+  },
+  {
+   "id": "CWE-330",
+   "kind": "cwe",
+   "title": "Use of Insufficiently Random Values",
+   "description": "The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers.",
+   "mitigations": [
+    "Use a well-vetted algorithm that is currently considered to be strong by experts in the field, and select well-tested implementations with adequate length seeds. In general, if a pseudo-random number generator is not advertised as being cryptographically secure, then it is probably a statistical PRNG and should not be ",
+    "Consider a PRNG that re-seeds itself as needed from high quality pseudo-random output sources, such as hardware devices.",
+    "Use automated static analysis tools that target this type of weakness. Many modern techniques use data flow analysis to minimize the number of false positives. This is not a perfect solution, since 100% accuracy and coverage are not feasible."
+   ],
+   "text": "CWE-330 Use of Insufficiently Random Values. The product uses insufficiently random numbers or values in a security context that depends on unpredictable numbers. Use a well-vetted algorithm that is currently considered to be strong by experts in the field, and select well-tested implementations with adequate length seeds. In general, if a pseudo-random number generator is not advertised as being cryptographically secure, then it is probably a statistical PRNG and should not be  Consider a PRNG that re-seeds itself as needed from high quality pseudo-random output sources, such as hardware devices. Use automated static analysis tools that target this type of weakness. Many modern techniques use data flow analysis to minimize the number of false positives. This is not a perfect solution, since 100% accuracy and coverage are not feasible."
+  },
+  {
+   "id": "CWE-352",
+   "kind": "cwe",
+   "title": "Cross-Site Request Forgery (CSRF)",
+   "description": "The web application does not, or can not, sufficiently verify whether a well-formed, valid, consistent request was intentionally provided by the user who submitted the request.",
+   "mitigations": [
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, use anti-CSRF packages such as the OWASP CSRFGuard. [REF-330] Another example is the ESAPI Session Management control, which includes a component for CSRF. [REF-45]",
+    "Ensure that the application is free of cross-site scripting issues (CWE-79), because most CSRF defenses can be bypassed using attacker-controlled script.",
+    "Generate a unique nonce for each form, place the nonce into the form, and verify the nonce upon receipt of the form. Be sure that the nonce is not predictable (CWE-330). [REF-332]"
+   ],
+   "text": "CWE-352 Cross-Site Request Forgery (CSRF). The web application does not, or can not, sufficiently verify whether a well-formed, valid, consistent request was intentionally provided by the user who submitted the request. Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, use anti-CSRF packages such as the OWASP CSRFGuard. [REF-330] Another example is the ESAPI Session Management control, which includes a component for CSRF. [REF-45] Ensure that the application is free of cross-site scripting issues (CWE-79), because most CSRF defenses can be bypassed using attacker-controlled script. Generate a unique nonce for each form, place the nonce into the form, and verify the nonce upon receipt of the form. Be sure that the nonce is not predictable (CWE-330). [REF-332]"
+  },
+  {
+   "id": "CWE-434",
+   "kind": "cwe",
+   "title": "Unrestricted Upload of File with Dangerous Type",
+   "description": "The product allows the attacker to upload or transfer files of dangerous types that can be automatically processed within the product's environment.",
+   "mitigations": [
+    "Generate a new, unique filename for an uploaded file instead of using the user-supplied filename, so that no external input is used at all.[REF-422] [REF-423]",
+    "When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs.",
+    "Consider storing the uploaded files outside of the web document root entirely. Then, use other mechanisms to deliver the files dynamically. [REF-423]"
+   ],
+   "text": "CWE-434 Unrestricted Upload of File with Dangerous Type. The product allows the attacker to upload or transfer files of dangerous types that can be automatically processed within the product's environment. Generate a new, unique filename for an uploaded file instead of using the user-supplied filename, so that no external input is used at all.[REF-422] [REF-423] When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs. Consider storing the uploaded files outside of the web document root entirely. Then, use other mechanisms to deliver the files dynamically. [REF-423]"
+  },
+  {
+   "id": "CWE-470",
+   "kind": "cwe",
+   "title": "Use of Externally-Controlled Input to Select Classes or Code ('Unsafe Reflection')",
+   "description": "The product uses external input with reflection to select which classes or code to use, but it does not sufficiently prevent the input from selecting improper classes or code.",
+   "mitigations": [
+    "Refactor your code to avoid using reflection.",
+    "Do not use user-controlled inputs to select and load classes or code.",
+    "Apply strict input validation by using allowlists or indirect selection to ensure that the user is only selecting allowable classes or code."
+   ],
+   "text": "CWE-470 Use of Externally-Controlled Input to Select Classes or Code ('Unsafe Reflection'). The product uses external input with reflection to select which classes or code to use, but it does not sufficiently prevent the input from selecting improper classes or code. Refactor your code to avoid using reflection. Do not use user-controlled inputs to select and load classes or code. Apply strict input validation by using allowlists or indirect selection to ensure that the user is only selecting allowable classes or code."
+  },
+  {
+   "id": "CWE-476",
+   "kind": "cwe",
+   "title": "NULL Pointer Dereference",
+   "description": "A NULL pointer dereference occurs when the application dereferences a pointer that it expects to be valid, but is NULL, typically causing a crash or exit.",
+   "mitigations": [
+    "If all pointers that could have been modified are sanity-checked previous to use, nearly all NULL pointer dereferences can be prevented.",
+    "The choice could be made to use a language that is not susceptible to these issues.",
+    "Check the results of all functions that return a value and verify that the value is non-null before acting upon it.:EFFECTIVENESS:Moderate"
+   ],
+   "text": "CWE-476 NULL Pointer Dereference. A NULL pointer dereference occurs when the application dereferences a pointer that it expects to be valid, but is NULL, typically causing a crash or exit. If all pointers that could have been modified are sanity-checked previous to use, nearly all NULL pointer dereferences can be prevented. The choice could be made to use a language that is not susceptible to these issues. Check the results of all functions that return a value and verify that the value is non-null before acting upon it.:EFFECTIVENESS:Moderate"
+  },
+  {
+   "id": "CWE-502",
+   "kind": "cwe",
+   "title": "Deserialization of Untrusted Data",
+   "description": "The product deserializes untrusted data without sufficiently verifying that the resulting data will be valid.",
+   "mitigations": [
+    "If available, use the signing/sealing features of the programming language to assure that deserialized data has not been tainted. For example, a hash-based message authentication code (HMAC) could be used to ensure that data has not been modified.",
+    "When deserializing data, populate a new object rather than just deserializing. The result is that the data flows through safe input validation and that the functions are safe.",
+    "Explicitly define a final object() to prevent deserialization."
+   ],
+   "text": "CWE-502 Deserialization of Untrusted Data. The product deserializes untrusted data without sufficiently verifying that the resulting data will be valid. If available, use the signing/sealing features of the programming language to assure that deserialized data has not been tainted. For example, a hash-based message authentication code (HMAC) could be used to ensure that data has not been modified. When deserializing data, populate a new object rather than just deserializing. The result is that the data flows through safe input validation and that the functions are safe. Explicitly define a final object() to prevent deserialization."
+  },
+  {
+   "id": "CWE-601",
+   "kind": "cwe",
+   "title": "URL Redirection to Untrusted Site ('Open Redirect')",
+   "description": "A web application accepts a user-controlled input that specifies a link to an external site, and uses that link in a Redirect. This simplifies phishing attacks.",
+   "mitigations": [
+    "Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po",
+    "Use an intermediate disclaimer page that provides the user with a clear warning that they are leaving the current site. Implement a long timeout before the redirect occurs, or force the user to click on the link. Be careful to avoid XSS problems (CWE-79) when generating the disclaimer page.",
+    "When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs. For example, ID 1 could map to /login.asp and ID 2 could map to http://www.example.com/. Features such"
+   ],
+   "text": "CWE-601 URL Redirection to Untrusted Site ('Open Redirect'). A web application accepts a user-controlled input that specifies a link to an external site, and uses that link in a Redirect. This simplifies phishing attacks. Assume all input is malicious. Use an accept known good input validation strategy, i.e., use a list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. When performing input validation, consider all po Use an intermediate disclaimer page that provides the user with a clear warning that they are leaving the current site. Implement a long timeout before the redirect occurs, or force the user to click on the link. Be careful to avoid XSS problems (CWE-79) when generating the disclaimer page. When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs. For example, ID 1 could map to /login.asp and ID 2 could map to http://www.example.com/. Features such"
+  },
+  {
+   "id": "CWE-611",
+   "kind": "cwe",
+   "title": "Improper Restriction of XML External Entity Reference",
+   "description": "The product processes an XML document that can contain XML entities with URIs that resolve to documents outside of the intended sphere of control, causing the product to embed incorrect documents into its output.",
+   "mitigations": [
+    "Many XML parsers and validators can be configured to disable external entity expansion."
+   ],
+   "text": "CWE-611 Improper Restriction of XML External Entity Reference. The product processes an XML document that can contain XML entities with URIs that resolve to documents outside of the intended sphere of control, causing the product to embed incorrect documents into its output. Many XML parsers and validators can be configured to disable external entity expansion."
+  },
+  {
+   "id": "CWE-798",
+   "kind": "cwe",
+   "title": "Use of Hard-coded Credentials",
+   "description": "The product contains hard-coded credentials, such as a password or cryptographic key, which it uses for its own inbound authentication, outbound communication to external components, or encryption of internal data.",
+   "mitigations": [
+    "For outbound authentication: store passwords, keys, and other credentials outside of the code in a strongly-protected, encrypted configuration file or database that is protected from access by all outsiders, including other local users on the same system. Properly protect the key (CWE-320). If you cannot use encryption",
+    "For inbound authentication: Rather than hard-code a default username and password, key, or other authentication credentials for first time logins, utilize a first login mode that requires the user to enter a unique strong password or key.",
+    "If the product must contain hard-coded credentials or they cannot be removed, perform access control checks and limit which entities can access the feature that requires the hard-coded credentials. For example, a feature might only be enabled through the system console instead of through a network connection."
+   ],
+   "text": "CWE-798 Use of Hard-coded Credentials. The product contains hard-coded credentials, such as a password or cryptographic key, which it uses for its own inbound authentication, outbound communication to external components, or encryption of internal data. For outbound authentication: store passwords, keys, and other credentials outside of the code in a strongly-protected, encrypted configuration file or database that is protected from access by all outsiders, including other local users on the same system. Properly protect the key (CWE-320). If you cannot use encryption For inbound authentication: Rather than hard-code a default username and password, key, or other authentication credentials for first time logins, utilize a first login mode that requires the user to enter a unique strong password or key. If the product must contain hard-coded credentials or they cannot be removed, perform access control checks and limit which entities can access the feature that requires the hard-coded credentials. For example, a feature might only be enabled through the system console instead of through a network connection."
+  },
+  {
+   "id": "CWE-862",
+   "kind": "cwe",
+   "title": "Missing Authorization",
+   "description": "The product does not perform an authorization check when an actor attempts to access a resource or perform an action.",
+   "mitigations": [
+    "Divide the product into anonymous, normal, privileged, and administrative areas. Reduce the attack surface by carefully mapping roles with data and functionality. Use role-based access control (RBAC) [REF-229] to enforce the roles at the appropriate boundaries. Note that this approach may not protect against horizontal",
+    "Ensure that access control checks are performed related to the business logic. These checks may be different than the access control checks that are applied to more generic resources such as files, connections, processes, memory, and database records. For example, a database may restrict access for medical records to a",
+    "Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, consider using authorization frameworks such as the JAAS Authorization Framework [REF-233] and the OWASP ESAPI Access Control feature [REF-45]."
+   ],
+   "text": "CWE-862 Missing Authorization. The product does not perform an authorization check when an actor attempts to access a resource or perform an action. Divide the product into anonymous, normal, privileged, and administrative areas. Reduce the attack surface by carefully mapping roles with data and functionality. Use role-based access control (RBAC) [REF-229] to enforce the roles at the appropriate boundaries. Note that this approach may not protect against horizontal Ensure that access control checks are performed related to the business logic. These checks may be different than the access control checks that are applied to more generic resources such as files, connections, processes, memory, and database records. For example, a database may restrict access for medical records to a Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid. For example, consider using authorization frameworks such as the JAAS Authorization Framework [REF-233] and the OWASP ESAPI Access Control feature [REF-45]."
+  },
+  {
+   "id": "CWE-918",
+   "kind": "cwe",
+   "title": "Server-Side Request Forgery (SSRF)",
+   "description": "The web server receives a URL or similar request from an upstream component and retrieves the contents of this URL, but it does not sufficiently ensure that the request is being sent to the expected destination.",
+   "mitigations": [],
+   "text": "CWE-918 Server-Side Request Forgery (SSRF). The web server receives a URL or similar request from an upstream component and retrieves the contents of this URL, but it does not sufficiently ensure that the request is being sent to the expected destination. "
+  },
+  {
+   "id": "CWE-1336",
+   "kind": "cwe",
+   "title": "Improper Neutralization of Special Elements Used in a Template Engine",
+   "description": "The product uses a template engine to insert or process externally-influenced input, but it does not neutralize or incorrectly neutralizes special elements or syntax that can be interpreted as template expressions or other code directives when processed by the engine.",
+   "mitigations": [
+    "Choose a template engine that offers a sandbox or restricted mode, or at least limits the power of any available expressions, function calls, or commands.",
+    "Use the template engine's sandbox or restricted mode, if available."
+   ],
+   "text": "CWE-1336 Improper Neutralization of Special Elements Used in a Template Engine. The product uses a template engine to insert or process externally-influenced input, but it does not neutralize or incorrectly neutralizes special elements or syntax that can be interpreted as template expressions or other code directives when processed by the engine. Choose a template engine that offers a sandbox or restricted mode, or at least limits the power of any available expressions, function calls, or commands. Use the template engine's sandbox or restricted mode, if available."
+  },
+  {
+   "id": "A01:2021",
+   "kind": "owasp",
+   "title": "Broken Access Control",
+   "description": "Users can act outside their intended permissions, for example by changing an id in a URL, reading other people's files with ../ paths, or being redirected to attacker-chosen sites. Defend with deny-by-default checks on the server for every request, allow-lists for paths and redirect targets, and ownership checks on records.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A01:2021 Broken Access Control. Users can act outside their intended permissions, for example by changing an id in a URL, reading other people's files with ../ paths, or being redirected to attacker-chosen sites. Defend with deny-by-default checks on the server for every request, allow-lists for paths and redirect targets, and ownership checks on records."
+  },
+  {
+   "id": "A02:2021",
+   "kind": "owasp",
+   "title": "Cryptographic Failures",
+   "description": "Sensitive data is exposed because encryption is missing or weak: old hashes such as MD5 or SHA-1, ECB mode, DES, hard-coded keys, or plain-text transport. Use modern algorithms (AES-GCM, SHA-256 or better), a password hasher such as bcrypt, scrypt or Argon2, and keep keys out of source code.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A02:2021 Cryptographic Failures. Sensitive data is exposed because encryption is missing or weak: old hashes such as MD5 or SHA-1, ECB mode, DES, hard-coded keys, or plain-text transport. Use modern algorithms (AES-GCM, SHA-256 or better), a password hasher such as bcrypt, scrypt or Argon2, and keep keys out of source code."
+  },
+  {
+   "id": "A03:2021",
+   "kind": "owasp",
+   "title": "Injection",
+   "description": "Untrusted data is sent to an interpreter as part of a command or query: SQL, shell commands, eval, templates, XPath, LDAP, or HTML (cross-site scripting). Keep data and code apart: parameterized queries, argument lists instead of shell strings, context-aware output encoding, and validation with allow-lists.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A03:2021 Injection. Untrusted data is sent to an interpreter as part of a command or query: SQL, shell commands, eval, templates, XPath, LDAP, or HTML (cross-site scripting). Keep data and code apart: parameterized queries, argument lists instead of shell strings, context-aware output encoding, and validation with allow-lists."
+  },
+  {
+   "id": "A04:2021",
+   "kind": "owasp",
+   "title": "Insecure Design",
+   "description": "The design lacks a security control that no later coding could add, such as missing limits, unchecked assumptions, or unsafe defaults. Threat-model features early and write abuse cases next to use cases.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A04:2021 Insecure Design. The design lacks a security control that no later coding could add, such as missing limits, unchecked assumptions, or unsafe defaults. Threat-model features early and write abuse cases next to use cases."
+  },
+  {
+   "id": "A05:2021",
+   "kind": "owasp",
+   "title": "Security Misconfiguration",
+   "description": "Defaults, debug modes, verbose errors, open cloud storage or unsafe parser settings (for example XML parsers that resolve external entities). Harden configurations and turn dangerous features off explicitly.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A05:2021 Security Misconfiguration. Defaults, debug modes, verbose errors, open cloud storage or unsafe parser settings (for example XML parsers that resolve external entities). Harden configurations and turn dangerous features off explicitly."
+  },
+  {
+   "id": "A06:2021",
+   "kind": "owasp",
+   "title": "Vulnerable and Outdated Components",
+   "description": "Libraries and frameworks with known vulnerabilities are still in use. Keep an inventory, update regularly and scan dependencies.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A06:2021 Vulnerable and Outdated Components. Libraries and frameworks with known vulnerabilities are still in use. Keep an inventory, update regularly and scan dependencies."
+  },
+  {
+   "id": "A07:2021",
+   "kind": "owasp",
+   "title": "Identification and Authentication Failures",
+   "description": "Weak passwords are accepted, sessions are not protected, or credentials are guessable or hard-coded. Use strong authentication, multi-factor where possible, and protect session identifiers.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A07:2021 Identification and Authentication Failures. Weak passwords are accepted, sessions are not protected, or credentials are guessable or hard-coded. Use strong authentication, multi-factor where possible, and protect session identifiers."
+  },
+  {
+   "id": "A08:2021",
+   "kind": "owasp",
+   "title": "Software and Data Integrity Failures",
+   "description": "Code or data is trusted without checking its integrity, for example deserializing untrusted objects (pickle, Java ObjectInputStream), or unsigned updates. Prefer data-only formats such as JSON and verify signatures.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A08:2021 Software and Data Integrity Failures. Code or data is trusted without checking its integrity, for example deserializing untrusted objects (pickle, Java ObjectInputStream), or unsigned updates. Prefer data-only formats such as JSON and verify signatures."
+  },
+  {
+   "id": "A09:2021",
+   "kind": "owasp",
+   "title": "Security Logging and Monitoring Failures",
+   "description": "Attacks go unnoticed because events are not logged, or logs can be forged with line breaks in user input. Log security events and encode or strip control characters from untrusted data first.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A09:2021 Security Logging and Monitoring Failures. Attacks go unnoticed because events are not logged, or logs can be forged with line breaks in user input. Log security events and encode or strip control characters from untrusted data first."
+  },
+  {
+   "id": "A10:2021",
+   "kind": "owasp",
+   "title": "Server-Side Request Forgery (SSRF)",
+   "description": "The server fetches a URL chosen by the user and can be steered to internal services. Allow-list hosts, block internal address ranges, and do not return raw responses to the user.",
+   "mitigations": [],
+   "text": "OWASP Top 10 A10:2021 Server-Side Request Forgery (SSRF). The server fetches a URL chosen by the user and can be steered to internal services. Allow-list hosts, block internal address ranges, and do not return raw responses to the user."
+  }
+ ]
+}

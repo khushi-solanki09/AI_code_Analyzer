@@ -1,0 +1,62 @@
+[
+ {
+  "id": "py_user_service",
+  "language": "python",
+  "code": "import os\nimport pickle\nimport sqlite3\n\nDB_PASSWORD = 'admin1234'\n\ndef get_user(conn, name):\n    cur = conn.cursor()\n    cur.execute(\"SELECT * FROM users WHERE name = '%s'\" % name)\n    return cur.fetchone()\n\ndef load_prefs(blob):\n    return pickle.loads(blob)\n\ndef backup(path):\n    os.system('tar czf backup.tgz ' + path)\n",
+  "reference_fix": "import json\nimport os\nimport sqlite3\nimport subprocess\n\nDB_PASSWORD = os.environ.get('DB_PASSWORD', '')\n\ndef get_user(conn, name):\n    cur = conn.cursor()\n    cur.execute(\"SELECT * FROM users WHERE name = ?\", (name,))\n    return cur.fetchone()\n\ndef load_prefs(blob):\n    return json.loads(blob)\n\ndef backup(path):\n    subprocess.run(['tar', 'czf', 'backup.tgz', path], check=True)\n"
+ },
+ {
+  "id": "py_calculator",
+  "language": "python",
+  "code": "def calculate(expr):\n    return eval(expr)\n\ndef run_snippet(src):\n    exec(src)\n\ndef parse(s):\n    return eval(s)\n",
+  "reference_fix": "import ast\n\ndef calculate(expr):\n    return ast.literal_eval(expr)\n\ndef run_snippet(src):\n    raise ValueError('running arbitrary code is not allowed')\n\ndef parse(s):\n    return ast.literal_eval(s)\n"
+ },
+ {
+  "id": "py_search",
+  "language": "python",
+  "code": "def search(cur, term, city):\n    cur.execute(f\"SELECT * FROM items WHERE title LIKE '%{term}%'\")\n    rows = cur.fetchall()\n    cur.execute(\"SELECT * FROM shops WHERE city = '%s'\" % city)\n    return rows, cur.fetchall()\n",
+  "reference_fix": "def search(cur, term, city):\n    cur.execute(\"SELECT * FROM items WHERE title LIKE ?\", ('%' + term + '%',))\n    rows = cur.fetchall()\n    cur.execute(\"SELECT * FROM shops WHERE city = ?\", (city,))\n    return rows, cur.fetchall()\n"
+ },
+ {
+  "id": "py_shell_tools",
+  "language": "python",
+  "code": "import subprocess\nimport os\n\ndef ping(host):\n    return subprocess.call('ping -c 1 ' + host, shell=True)\n\ndef clean(folder):\n    os.system('rm -rf ' + folder)\n\ndef listing(d):\n    return subprocess.check_output('ls ' + d, shell=True)\n",
+  "reference_fix": "import shutil\nimport subprocess\n\ndef ping(host):\n    return subprocess.call(['ping', '-c', '1', host])\n\ndef clean(folder):\n    shutil.rmtree(folder)\n\ndef listing(d):\n    return subprocess.check_output(['ls', d])\n"
+ },
+ {
+  "id": "js_render",
+  "language": "javascript",
+  "code": "function greet(name) {\n  document.getElementById('out').innerHTML = 'Hello ' + name;\n}\n\nfunction banner(msg) {\n  document.write('<h1>' + msg + '</h1>');\n}\n\nfunction run(code) {\n  return eval(code);\n}\n",
+  "reference_fix": "function greet(name) {\n  document.getElementById('out').textContent = 'Hello ' + name;\n}\n\nfunction banner(msg) {\n  const h = document.createElement('h1');\n  h.textContent = msg;\n  document.body.appendChild(h);\n}\n\nfunction run(code) {\n  return JSON.parse(code);\n}\n"
+ },
+ {
+  "id": "js_server",
+  "language": "javascript",
+  "code": "const { exec } = require('child_process');\nconst apiKey = 'sk_live_51HxyzABCDEF123456';\n\nfunction ls(dir) {\n  exec('ls ' + dir, (e, out) => console.log(out));\n}\n\nfunction find(db, name) {\n  return db.query(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n}\n",
+  "reference_fix": "const { execFile } = require('child_process');\nconst apiKey = process.env.API_KEY;\n\nfunction ls(dir) {\n  execFile('ls', [dir], (e, out) => console.log(out));\n}\n\nfunction find(db, name) {\n  return db.query('SELECT * FROM users WHERE name = ?', [name]);\n}\n"
+ },
+ {
+  "id": "java_dao",
+  "language": "java",
+  "code": "import java.sql.*;\n\nclass UserDao {\n    private static final String password = \"admin123\";\n\n    ResultSet find(Connection c, String name) throws SQLException {\n        Statement s = c.createStatement();\n        return s.executeQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\");\n    }\n\n    void run(String cmd) throws Exception {\n        Runtime.getRuntime().exec(cmd);\n    }\n}\n",
+  "reference_fix": "import java.sql.*;\n\nclass UserDao {\n    private static final String password = System.getenv(\"DB_PASSWORD\");\n\n    ResultSet find(Connection c, String name) throws SQLException {\n        PreparedStatement s = c.prepareStatement(\"SELECT * FROM users WHERE name = ?\");\n        s.setString(1, name);\n        return s.executeQuery();\n    }\n}\n"
+ },
+ {
+  "id": "cpp_buffers",
+  "language": "cpp",
+  "code": "#include <cstdio>\n#include <cstring>\n\nvoid greet(const char* in) {\n    char buf[16];\n    strcpy(buf, in);\n    printf(\"Hello %s\\n\", buf);\n}\n\nint main() {\n    char name[32];\n    gets(name);\n    greet(name);\n    return 0;\n}\n",
+  "reference_fix": "#include <cstdio>\n#include <cstring>\n\nvoid greet(const char* in) {\n    char buf[16];\n    strncpy(buf, in, sizeof(buf) - 1);\n    buf[sizeof(buf) - 1] = '\\0';\n    printf(\"Hello %s\\n\", buf);\n}\n\nint main() {\n    char name[32];\n    if (fgets(name, sizeof(name), stdin) == NULL) return 1;\n    greet(name);\n    return 0;\n}\n"
+ },
+ {
+  "id": "cpp_exec",
+  "language": "cpp",
+  "code": "#include <cstdlib>\n#include <cstdio>\n\nvoid run(const char* cmd) {\n    system(cmd);\n}\n\nvoid show(char* msg) {\n    printf(msg);\n}\n",
+  "reference_fix": "#include <cstdio>\n\nvoid run(const char* cmd) {\n    (void)cmd;\n    fprintf(stderr, \"running commands is not supported\\n\");\n}\n\nvoid show(char* msg) {\n    printf(\"%s\", msg);\n}\n"
+ },
+ {
+  "id": "py_flask_misc",
+  "language": "python",
+  "code": "import yaml\nimport random\n\nSECRET_KEY = 'hunter2hunter2'\n\ndef read(text):\n    return eval(text)\n\ndef total(items, bucket=[]):\n    for i in items:\n        bucket.append(i)\n    return bucket\n\ndef same(n):\n    if n is 100:\n        return True\n    return False\n",
+  "reference_fix": "import ast\nimport os\n\nSECRET_KEY = os.environ.get('SECRET_KEY', '')\n\ndef read(text):\n    return ast.literal_eval(text)\n\ndef total(items, bucket=None):\n    bucket = [] if bucket is None else bucket\n    for i in items:\n        bucket.append(i)\n    return bucket\n\ndef same(n):\n    return n == 100\n"
+ }
+]

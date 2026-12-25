@@ -86,12 +86,13 @@ def test_request_is_logged_as_json_without_the_code(limited, capsys):
 
 
 def test_unhandled_error_is_json_logged_and_hides_details(monkeypatch, capsys):
-    import app as app_module
 
     def boom(*_a, **_k):
         raise RuntimeError("secret internal detail")
 
-    monkeypatch.setattr(app_module, "detect_bugs", boom)
+    import pipeline
+
+    monkeypatch.setattr(pipeline, "detect_bugs", boom)
     client = create_app(rate_limit_enabled=False).test_client()
     r = client.post("/analyze", json=GOOD)
     assert r.status_code == 500

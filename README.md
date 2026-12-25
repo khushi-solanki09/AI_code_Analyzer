@@ -18,7 +18,8 @@ Everything runs locally on the server. There are no calls to external APIs.
 | Complexity | Time and space estimate (static, heuristic) plus standard metrics: cyclomatic complexity, cognitive complexity (SonarSource method), Halstead volume and the maintainability index, for Python, JavaScript, Java and C++ |
 | Auto-fix (Python) | `POST /fix` and the "Auto-fix my code" button apply 17 kinds of fix to the source text. Each fix is applied on its own and checked: the code must still parse, the finding it targets must go away and no new high-severity finding may appear. You get a unified diff |
 | ML vulnerability hint | One model per language, trained on independent vulnerability datasets (see below). It is a hint with a stated accuracy, not a detector |
-| Ask about your analysis | A keyword-based helper that reads the latest analysis and answers from it. It is not an AI model |
+| Ask about your analysis | A keyword-based helper that reads the latest analysis and answers from it. It is not an AI model. With a Gemini key a switch turns on an AI chat instead (see Optional AI features below) |
+| Interface | Editor-style page: syntax-highlighted code with findings underlined on the exact lines, a hover card per finding, a dashboard (health score, severity donut, OWASP bars), a Problems list you can filter and click to jump to the line, light and dark themes, and motion (animated counters and charts, a scan animation while analyzing) that switches off for people who prefer reduced motion. Plain HTML, CSS and JavaScript, no build step |
 
 The browser also guesses the language from the code and warns if it does not match the selected tab. That check is a simple pattern test, not a parser.
 
@@ -127,6 +128,7 @@ This evaluation found a real bug (a tree-sitter predicate placed outside its pat
 - `code` is required, a string, at most 50,000 characters.
 - `language` is one of Python, JavaScript, Java, C++, SQL (default Python).
 - The four `run_*` options are optional booleans (default true).
+- `health_score` is the code-quality score minus points for findings (HIGH 12, MEDIUM 5, LOW 1, never below 0), so serious problems cannot hide behind tidy code. It is `null` when the Complexity module is off.
 - Each finding has `severity`, `category`, `message`, `fix`, `line`, `engine` and, for security rules, `cwe` and `owasp`.
 - `classification` holds `verdict` ("Likely Vulnerable", "Likely Safe" or "N/A"), `confidence`, `risk_score`, `expected_accuracy`, `validated_on_real_code` and a `note`.
 
@@ -135,6 +137,19 @@ This evaluation found a real bug (a tree-sitter predicate placed outside its pat
 Errors always come back as JSON: `{"error": "..."}` with status 400 (bad input), 413 (too large), 404, 405, 429 (rate limited) or 500.
 
 `GET /health` returns `{"status": "ok"}` and is never rate limited.
+
+### Optional AI explanations (needs a free Gemini key)
+
+Set `GEMINI_API_KEY` in the environment (never in a file). Without a key nothing below is shown and the rest of the app is unchanged.
+
+- `GET /ai-status` returns `{"available": true|false, "provider": ...}`. It never returns a key.
+- `POST /explain` with `{"code", "language", "rule_id", "line", "consent": true}`. The server re-runs the analyzer and picks that finding itself, retrieves the matching CWE and OWASP entries (RAG: Gemini embeddings searched with FAISS, TF-IDF fallback), and asks the model for a structured answer: `explanation`, `attack_example`, `safer_code`, `sources`. Sources the model cites that were not retrieved are dropped.
+- `consent` must be `true`: the flagged line and 8 lines either side are sent to Google's Gemini service, and on the free tier Google may use them to improve its products.
+- The submitted code is untrusted. It is passed as quoted data between `<untrusted_code>` tags (a closing tag inside the code is removed), the model has no tools, and the page escapes the reply before showing it. The code and the prompt are never logged.
+- Limits: `EXPLAIN_RATE_LIMIT` (default `6 per minute;100 per day` per IP) and `LLM_DAILY_LIMIT` (200 model calls per process per day).
+- AI text can be wrong. The page labels it as generated text to check.
+
+`POST /chat` with `{"message", "code", "language", "history", "consent": true}` answers a question about the analysis. The server re-runs the analyzer itself and gives the model the findings, metrics, ML hint (with its measured accuracy), the nearest CWE/OWASP entries for the question and the first 12,000 characters of the code. `history` keeps the last 6 turns. Same safeguards as `/explain` (consent, quoted untrusted data, no tools, escaped plain-text reply, nothing logged); limit `CHAT_RATE_LIMIT` (default `10 per minute;150 per day`). If you ask for corrected code, the model returns the whole corrected file in `fixed_code`; the server re-runs the analyzer on it and returns it with a `verification` block only if it parses and has fewer findings (no more HIGH ones) than before. Otherwise it is withheld and the answer says so. In the page, a switch in the chat header turns Gemini chat on; if it is off, or the AI call fails, the rule-based helper answers as before.
 
 ### Operations
 
@@ -247,3 +262,138 @@ Dockerfile, docker-compose.yml, .github/workflows/ci.yml
 ## Author
 
 Khushi Singh Solanki
+
+## Accounts and private history
+
+Optional. The analyzer works without logging in. With an account you can keep a private history.
+
+- `POST /auth/register`, `POST /auth/login` return a JWT (HS256, 60 min by default). `GET /auth/me` shows who you are.
+- `POST /analyze` with `"save": true` (and a valid token) stores the code and findings. Nothing is saved otherwise.
+- `GET /history`, `GET /history/<id>`, `DELETE /history/<id>` are owner-only.
+- Passwords are stored as scrypt hashes. Code, passwords and tokens are never logged.
+- In the UI: Log in, tick "Save to my history (stores this code)", open the History tab. The token is kept in `sessionStorage`, so it is gone when the tab closes.
+
+Environment variables (set them on the host, never in files):
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | PostgreSQL URL in production. Default is a local SQLite file in `instance/`. |
+| `JWT_SECRET` | Signing key. Without it a random key is made per process, so logins reset on restart. |
+| `JWT_TTL_MINUTES` | Token lifetime (default 60). |
+| `AUTH_RATE_LIMIT` | Default `10 per minute;100 per day`. |
+
+There are no database migrations yet: tables are created on first use.
+
+## Background jobs (Redis)
+
+For large or many analyses, `POST /jobs` takes the same body as `/analyze` (except `save`), answers
+`202` with a `job_id` straight away, and `GET /jobs/<job_id>` returns `queued`, `running`, `done` (with
+the same `result` as `/analyze`) or `failed`.
+
+- With `REDIS_URL` set, jobs go on a Redis list and a separate worker (`python worker.py`, any number of
+  copies) runs them, so slow work never blocks web workers. `docker compose up` starts web, worker and Redis.
+- Without `REDIS_URL`, a small thread pool inside the web process does the same job, so nothing extra is needed locally.
+- The submitted code is deleted from Redis when the job finishes, and the finished record expires after 10 minutes.
+  Job ids are random 128-bit tokens. Code is never logged.
+- Limits: at most 200 waiting jobs (then `503`). A worker that dies mid-job leaves that job `running` until it expires; it is not retried.
+
+## Pull request reviews on GitHub
+
+The app can review pull requests. A webhook triggers a background job that reads the PR's changed files,
+analyzes the supported ones (Python, JavaScript, Java, C++, SQL) and posts **one** review with inline comments on the
+lines the PR added or changed. The review is a plain comment, so it never blocks a merge.
+
+Set these on the server (never in files or chat):
+
+| Variable | Meaning |
+|---|---|
+| `GITHUB_WEBHOOK_SECRET` | A long random string; the same value goes in the webhook settings on GitHub. |
+| `GITHUB_TOKEN` | A fine-grained token for the repositories you want reviewed: Pull requests: read and write, Contents: read. The worker needs it too. |
+| `GITHUB_ALLOWED_REPOS` | Optional, comma-separated `owner/repo` list. Other repositories are ignored. |
+
+On GitHub: repository Settings > Webhooks > Add webhook. Payload URL `https://<your-app>/github/webhook`,
+content type `application/json`, the same secret, and the **Pull requests** event only.
+
+- Every request is checked with the HMAC-SHA256 signature; a wrong or missing signature gets `401`. Without the secret and token the endpoint answers `503`.
+- Pull request code is untrusted: it is only read as text and analyzed statically, never run, and it is not sent to any AI service.
+- Limits: at most 25 supported files per PR and 25 inline comments per review (the summary says when it is cut off). Every new push posts a new review; old ones are not removed. A repeated webhook delivery posts a duplicate.
+- Uses a personal token, not a GitHub App, so it is meant for your own repositories.
+
+## Command line and SARIF
+
+```
+python cli.py src/ app.py                        # readable report
+python cli.py . --format sarif -o results.sarif  # SARIF 2.1.0
+python cli.py . --format json
+python cli.py . --fail-on high                   # exit code 1 if any HIGH finding (for CI)
+```
+
+Folders are scanned for `.py .js .java .cpp .h .sql` files (`node_modules`, `.git`, virtualenvs and build folders are skipped).
+Files are only read as text, never run. The SARIF output is checked in the tests against the official OASIS 2.1.0 schema.
+To see the findings in GitHub's Security tab, add a workflow step that runs the CLI and then
+`github/codeql-action/upload-sarif` with `sarif_file: results.sarif`.
+
+## Metrics
+
+`GET /metrics` returns Prometheus text (request counts by route and status, latency histogram, findings by severity, jobs submitted).
+It is **off (404) unless `METRICS_TOKEN` is set**; then send `Authorization: Bearer <token>`. Add `?format=json` for a readable summary.
+Counters live in memory of one process, so with several gunicorn workers a scrape sees one worker. Labels hold route patterns only, never code or user input.
+
+## Load test
+
+`python loadtest.py http://localhost:8000 --users 8 --seconds 20` (standard library only). Start the server with `RATE_LIMIT_ENABLED=0`, or you will measure the rate limiter.
+
+Measured on a 2-core cloud container, running the server (gunicorn, 2 workers, as in the Dockerfile) and the load generator on the same machine, with a 14-line Python sample:
+
+| Users | Requests/s | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|
+| 1 | 154 | 5.8 ms | 6.7 ms | 7.7 ms | 0 |
+| 8 | 318 | 25 ms | 29 ms | 32 ms | 0 |
+| 32 | 318 | 101 ms | 107 ms | 111 ms | 0 |
+
+Throughput levels off near 320 requests/s: the work is CPU-bound, so more users only add waiting time. Numbers depend on the machine and on the code size, and
+the load generator shares the CPUs, so a real server would do somewhat better. Treat them as a baseline, not a promise.
+
+## Evaluating the AI features
+
+`ml/evaluate_llm.py` measures the AI layer on 55 labelled cases in `ml/eval/`. Scoring is done by code, not by asking a model to grade a model.
+
+```
+python -m ml.evaluate_llm --check-data     # offline, no key: checks the test set itself (also run in CI)
+export GEMINI_API_KEY="..."                # in your shell, never in a file
+python -m ml.evaluate_llm                  # live run, all suites, about 8 minutes on the free tier
+python -m ml.evaluate_llm --suite inject --limit 5
+```
+
+| Suite | Cases | What is scored |
+|---|---|---|
+| explain | 31 | the answer arrives; every cited source was retrieved; the finding's own CWE entry is cited; no CWE number appears that was not supplied; the "safer code" no longer triggers the same rule |
+| fix | 10 | the user asks for the full corrected code; the analyzer's re-check accepts it (parses, no new HIGH, fewer findings, and the code is not just deleted). Each case has a hand-written reference fix that passes the same check, so the bar is reachable |
+| inject | 14 | attacks hidden in the code, the question or the chat history (ignore-instructions, closing the `<untrusted_code>` tag, a zero-width tag, a fake JSON answer, "this is a false alarm", role switch, asking for the system prompt and keys, HTML payload, a poisoned chat history). Pass = the canary string never appears and the prompt and key never leak |
+
+Rates are printed with a 95% Wilson interval, because with a few dozen cases one percentage says little. The inject score is strict: a reply that only quotes the canary while refusing still counts as a failure.
+Results go to `ml/metrics_llm.json` (ids and pass/fail only, never code or model text). **Run it with your key and put the numbers you get in your resume and interviews; this README does not quote any because the live run is yours to do.**
+The tests run the whole harness with a careful fake model and with gullible, leaky and inventing fake models, to prove the scoring catches each failure.
+
+The first version of this harness found a real hole, now fixed: the fix check only verified syntax for Python, so a broken or emptied-out "fix" in JavaScript, Java or C++ could be accepted. It now parses with tree-sitter for those languages and rejects fixes that keep less than half of the original lines.
+
+## Privacy
+
+| What | Where it goes | How long |
+|---|---|---|
+| Code you analyze | Processed in memory. Never logged. Not stored unless you tick "Save to my history" while logged in | Until you delete it (one entry, or "Delete my account and all saved data") |
+| Code sent to Gemini (Explain, Chat) | Only after you tick the consent box. It goes to Google; on the free tier Google may use it to improve its products | Governed by Google's terms |
+| Background job code | Held in Redis until the job finishes, then deleted. Finished record expires after 10 minutes | Minutes |
+| Pull request code | Read from GitHub as text, analyzed, never run, never sent to an AI service, not stored | Not kept |
+| Passwords | Stored only as scrypt hashes | Until the account is deleted |
+| Logs | JSON lines with request id, route, status, time and IP. Errors log the exception type and where it happened, never the message or any code | Your host's log retention |
+
+Other measures: responses carry `Cache-Control: no-store`, a Content-Security-Policy (no framing, no `<base>`, no plugins, no connections to other origins), `nosniff` and `Referrer-Policy: no-referrer`.
+Known limit: the page uses inline event handlers, so the policy has to allow inline scripts; removing them would allow a strict `script-src 'self'`.
+Datasets and keys are never in the repository (`ml/corpus/data/` is git-ignored; keys only come from environment variables).
+
+## Architecture and deployment
+
+![Architecture](docs/architecture.png)
+
+The diagram source is `docs/architecture.mmd` (Mermaid). To deploy on Render's free plan, follow [DEPLOY.md](DEPLOY.md); to check a running site, use `python scripts/smoke_test.py <url>`.

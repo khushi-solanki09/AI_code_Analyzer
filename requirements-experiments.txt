@@ -5,3 +5,4 @@ lightgbm==4.7.0
 pandas==3.0.5
 pyarrow==26.0.1
 torch==2.16.0
+cwe2==3.0.0

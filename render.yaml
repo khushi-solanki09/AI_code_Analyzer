@@ -1,0 +1,37 @@
+# Render Blueprint: Render Dashboard > New > Blueprint > pick this repository.
+# Secrets are NOT in this file. Render asks for GEMINI_API_KEY when you create the Blueprint, and generates JWT_SECRET and METRICS_TOKEN itself.
+services:
+  - type: web
+    name: ai-code-analyzer
+    runtime: docker
+    plan: free
+    branch: main        # change to main after the merge
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: analyzer-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false               # paste it in the dashboard; leave it empty to run without AI
+      - key: LLM_DAILY_LIMIT
+        value: "100"
+      - key: TRUST_PROXY          # one proxy (Render's) sits in front, so per-visitor rate limits see real IPs
+        value: "1"
+      - key: WEB_CONCURRENCY      # one worker (about 300 MB) with threads; two workers need about 600 MB
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: ANALYZE_RATE_LIMIT
+        value: "30 per minute;500 per day"
+
+databases:
+  - name: analyzer-db
+    plan: free                    # 1 GB, expires 30 days after creation (Render's free-plan rule)
+    databaseName: analyzer
+    user: analyzer
