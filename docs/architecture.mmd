@@ -1,0 +1,16 @@
+flowchart TB
+    U[Browser UI<br/>editor, dashboard, chat, history] -->|/analyze| W
+    CLI[CLI<br/>text / JSON / SARIF] --> P
+    GH[GitHub<br/>pull request webhook] -->|signed| W
+    W[Flask app<br/>gunicorn, rate limits,<br/>JSON logs, metrics] --> P
+    W -->|/jobs| Q[(Redis queue<br/>or in-process pool)]
+    Q --> WK[Worker]
+    WK --> P
+    WK -->|one review comment| GH
+    P[Analysis pipeline<br/>99 YAML rules, taint analysis,<br/>tree-sitter, complexity,<br/>ML hint classifier]
+    W -->|/explain, /chat<br/>consent required| R[RAG<br/>FAISS index of CWE/OWASP entries]
+    R --> LLM[Gemini API<br/>JSON-schema answers,<br/>untrusted-code delimiters]
+    LLM --> V{Fix verifier<br/>parses? no new HIGH?<br/>fewer findings?}
+    V -->|accepted only| W
+    V -.->|re-check| P
+    W --> DB[(PostgreSQL / SQLite<br/>users, opt-in history)]

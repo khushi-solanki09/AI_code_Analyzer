@@ -391,3 +391,9 @@ The first version of this harness found a real hole, now fixed: the fix check on
 Other measures: responses carry `Cache-Control: no-store`, a Content-Security-Policy (no framing, no `<base>`, no plugins, no connections to other origins), `nosniff` and `Referrer-Policy: no-referrer`.
 Known limit: the page uses inline event handlers, so the policy has to allow inline scripts; removing them would allow a strict `script-src 'self'`.
 Datasets and keys are never in the repository (`ml/corpus/data/` is git-ignored; keys only come from environment variables).
+
+## Architecture and deployment
+
+![Architecture](docs/architecture.png)
+
+The diagram source is `docs/architecture.mmd` (Mermaid). To deploy on Render's free plan, follow [DEPLOY.md](DEPLOY.md); to check a running site, use `python scripts/smoke_test.py <url>`.
